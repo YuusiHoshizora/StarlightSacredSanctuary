@@ -2,21 +2,31 @@
  * archive-swap.js — 两栏档案右栏的「先离场、后进场」切换
  * -----------------------------------------------------------------------------
  * 人员 / 舰船 / 深空设施 / 生物 / 文件档案的右栏都是「一叠档案 + 一个空白态」。
- * 之前旧档案以绝对定位压在空白态 / 新档案上做交叉淡化，切换时两层同时可见，
- * 内容会重合。这里改成严格串行：
+ * 切换严格串行，避免旧内容与新内容同时可见：
  *
  *   · 旧档案先在原位淡出（.is-leaving，140ms）；
- *   · 离场结束后才把 .is-active 交给新档案 / 空白态，新内容再从右侧淡入。
+ *   · 离场结束后才把 .is-active 交给新档案 / 空白态，新内容再淡入（180ms）。
  *
- * 两层任何时刻都不会同时参与显示。窄屏与 prefers-reduced-motion 下不做
- * 离场等待，直接换到新内容（新内容的淡入由 CSS 的 reduced-motion 规则关掉）。
+ * 方向（--swap-dir）：
+ *   +1  向下 —— 新内容从上方进入，旧内容向下离开；
+ *   -1  向上 —— 新内容从下方进入，旧内容向上离开；
+ *    0  只淡入淡出，不做上下位移。
+ *
+ *   · 空白态 → 档案：+1（从上方进入）；
+ *   · 档案 → 空白态：旧档案 +1（向下离开），空白态 0（原地淡入）；
+ *   · 档案 A → 档案 B：按两者在左栏名录里的先后决定：
+ *       B 在 A 后面（下方）= +1；B 在 A 前面（上方）= -1。
+ *
+ * 窄屏与 prefers-reduced-motion 下不做离场等待，直接换到新内容。
  *
  * 用法：页面脚本渲染完右栏后建一个控制器，activate() 里只需 show(profile)：
  *
- *   var swap = window.SSSArchiveSwap.create({ profiles: profiles, empty: empty });
+ *   var swap = window.SSSArchiveSwap.create({
+ *       profiles: profiles, empty: empty, items: items
+ *   });
  *   swap.show(profile || null);
  *
- * 视觉参数与 archive.css 的 archive-swap-out 时长必须一致。
+ * items 是左栏名录的 DOM 顺序；视觉参数与 archive.css 的 out 时长一致。
  * ========================================================================== */
 (function () {
     'use strict';
@@ -26,6 +36,7 @@
     function create(cfg) {
         var profiles = cfg.profiles || [];
         var empty = cfg.empty || null;
+        var items = cfg.items || [];
         var token = 0;
 
         /* 上一轮还没走完的离场层直接收掉：它已经不代表当前选择 */
@@ -47,7 +58,33 @@
             return current;
         }
 
-        function commit(profile) {
+        /* 左栏里的先后：优先 data-id，其次 href="#…" */
+        function indexOf(profile) {
+            for (var i = 0; i < items.length; i++) {
+                var id = items[i].getAttribute('data-id');
+                if (!id) {
+                    var href = items[i].getAttribute('href') || '';
+                    id = href.charAt(0) === '#' ? href.slice(1) : '';
+                }
+                if (id === profile.id) return i;
+            }
+            return -1;
+        }
+
+        function direction(current, next) {
+            if (!current || !next) return 1;
+            var a = indexOf(current);
+            var b = indexOf(next);
+            if (a < 0 || b < 0 || a === b) return 0;
+            return b > a ? 1 : -1;
+        }
+
+        function setDirection(el, dir) {
+            if (el) el.style.setProperty('--swap-dir', String(dir));
+        }
+
+        function commit(profile, dir) {
+            if (profile) setDirection(profile, dir);
             profiles.forEach(function (p) {
                 p.classList.toggle('is-active', p === profile);
             });
@@ -71,30 +108,43 @@
 
             if (!profile) {
                 if (current && staggering()) {
+                    setDirection(current, 1);
                     current.classList.add('is-leaving');
                     window.setTimeout(function () {
                         if (myToken !== token) return;
                         current.classList.remove('is-active', 'is-leaving');
-                        if (empty) empty.hidden = false;
+                        if (empty) {
+                            setDirection(empty, 0);
+                            empty.hidden = false;
+                        }
                     }, OUT_MS);
                 } else {
-                    if (current) current.classList.remove('is-active', 'is-leaving');
-                    if (empty) empty.hidden = false;
+                    if (current) {
+                        setDirection(current, 1);
+                        current.classList.remove('is-active', 'is-leaving');
+                    }
+                    if (empty) {
+                        setDirection(empty, 0);
+                        empty.hidden = false;
+                    }
                 }
                 return;
             }
 
+            var dir = direction(current, profile);
+
             if (current && current !== profile && staggering()) {
+                setDirection(current, dir);
                 current.classList.add('is-leaving');
                 window.setTimeout(function () {
                     if (myToken !== token) return;
                     current.classList.remove('is-active', 'is-leaving');
-                    commit(profile);
+                    commit(profile, dir);
                 }, OUT_MS);
                 return;
             }
 
-            commit(profile);
+            commit(profile, dir);
         }
 
         return { show: show };

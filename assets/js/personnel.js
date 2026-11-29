@@ -239,7 +239,7 @@
 
     /* 右栏切换：旧档案先离场，再让新档案进场（共用 archive-swap.js） */
     var swap = window.SSSArchiveSwap
-        ? window.SSSArchiveSwap.create({ profiles: profiles, empty: empty })
+        ? window.SSSArchiveSwap.create({ profiles: profiles, empty: empty, items: items })
         : null;
 
     function showProfile(profile) {

@@ -86,8 +86,11 @@ node src/scripts/document-index.mjs --check   # 只校验是否最新，不写�
   点在这段 section 外的留白上）同样取消；**再点一次已经高亮的条目也会取消选择**
   （切换开关语义）；清除时用 `pushState` 去掉 `#…` / `?person=`（浏览器后退能回到原选择）；
 - **切换动画**：严格串行，不做交叉淡化。旧档案先在原位 140ms 淡出
-  （`archive-swap-out`，向左 4px）；离场结束后才把 `.is-active` 交给新档案 /
-  空白态，新内容再用 180ms 淡入 + 从右侧 8px 横向滑入（`archive-swap-in`）。
+  （`archive-swap-out`，垂直 8px）；离场结束后才把 `.is-active` 交给新档案 /
+  空白态，新内容再用 180ms 淡入（`archive-swap-in`，从反方向 8px 进入）。
+  方向：空白态 → 档案从上方进入；档案 → 空白态时旧档案向下离开、空白态原地淡入；
+  档案 A → 档案 B 按两者在左栏名录里的先后决定（B 在 A 下方则向下，反之向上）。
+  方向由 `archive-swap.js` 写在元素上的 `--swap-dir` 控制（+1 下 / -1 上 / 0 只淡）。
   等待由 `assets/js/archive-swap.js` 控制，页面脚本的 `activate()` 只调
   `swap.show(profile)`；旧档案不再绝对定位覆盖新内容。离场等待只在桌面 ≥901px
   且不减少动态效果时启用；窄屏 / 减少动效直接换，不做上下跳动；

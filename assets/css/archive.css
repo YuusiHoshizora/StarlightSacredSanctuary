@@ -467,13 +467,17 @@ body[data-archive="split"] .archive-empty {
     color: var(--fg-4);
 }
 
-/* 切换右栏内容 / 空白态：旧内容先在原位淡出，离场结束后新内容再从右侧淡入。
+/* 切换右栏内容 / 空白态：旧内容先在原位淡出，离场结束后新内容再淡入。
+   方向由页面脚本写在元素上的 --swap-dir 决定：
+     +1 → 向下（新内容从上方进入，旧内容向下离开）
+     -1 → 向上（新内容从下方进入，旧内容向上离开）
+      0 → 只淡入淡出
    两层不同时显示 —— 旧层不再覆盖在新层上做交叉淡化（那样内容会重合）。
    离场等待由 assets/js/archive-swap.js 控制，两处时长必须一致（OUT_MS = 140ms）。 */
 @keyframes archive-swap-in {
     from {
         opacity: 0;
-        transform: translateX(8px);
+        transform: translateY(calc(var(--swap-dir, 1) * -8px));
     }
     to {
         opacity: 1;
@@ -488,7 +492,7 @@ body[data-archive="split"] .archive-empty {
     }
     to {
         opacity: 0;
-        transform: translateX(-4px);
+        transform: translateY(calc(var(--swap-dir, 1) * 8px));
     }
 }
 
