@@ -89,7 +89,8 @@ node src/scripts/document-index.mjs --check   # 只校验是否最新，不写�
   （`archive-swap-out`，垂直 8px）；离场结束后才把 `.is-active` 交给新档案 /
   空白态，新内容再用 180ms 淡入（`archive-swap-in`，从反方向 8px 进入）。
   方向：空白态 → 档案从上方进入；档案 → 空白态时旧档案向下离开、空白态原地淡入；
-  档案 A → 档案 B 按两者在左栏名录里的先后决定（B 在 A 下方则向下，反之向上）。
+  档案 A → 档案 B 按两者在左栏名录里的先后模拟滚动：B 在 A 下方（往下翻）
+  时旧内容向上离场、新内容从下方进入；B 在 A 上方（往上翻）时反向。
   方向由 `archive-swap.js` 写在元素上的 `--swap-dir` 控制（+1 下 / -1 上 / 0 只淡）。
   等待由 `assets/js/archive-swap.js` 控制，页面脚本的 `activate()` 只调
   `swap.show(profile)`；旧档案不再绝对定位覆盖新内容。离场等待只在桌面 ≥901px
