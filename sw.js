@@ -10,7 +10,7 @@
  *               没有网络时回退到缓存页面 / 离线页。
  *   · 静态资源：stale-while-revalidate（先给缓存，再后台刷新）。
  *   · 字体：单独一个**跨版本**缓存（FONT_CACHE），不随 CACHE_VERSION 清掉 ——
- *          7 个字面共约 43 MB，每次部署都重下没人受得了。
+ *          7 个基础字面 + 1 个阅读字体（霞鹜文楷）共约 51 MB，每次部署都重下没人受得了。
  *
  * 重定向响应的处理（踩过的坑，见 asDirectResponse）：
  *   站点的 .html 地址在 Cloudflare 上会先 307 到不带扩展名的规范地址，
@@ -34,7 +34,7 @@ const CACHE_NAME = 'starlight-cache-' + CACHE_VERSION;
    名字里带版本号 —— 真的换了字体文件（同名覆盖）时把它 +1，否则会一直吃旧的。
    ⚠️ assets/js/boot.js 里有同名常量（首次访问时 SW 还没接管页面，字体由页面自己写进来），
       改这里必须同步改那边。
-   页面侧写入 + 这里的 cache-first，合起来保证 43 MB 字体只下一次。 */
+   页面侧写入 + 这里的 cache-first，合起来保证 51 MB 字体只下一次。 */
 const FONT_CACHE = 'starlight-fonts-v1';
 
 // 断网且无缓存时显示的离线页面（与线上 404 页是同一个文件，不再存两份）
@@ -331,7 +331,7 @@ self.addEventListener('fetch', (event) => {
     // Range 请求（部分下载）交给网络，避免缓存返回不完整内容
     if (request.headers.has('range')) return;
 
-    // 字体：cache-first，写进跨版本缓存（7 个字面 43 MB，重下代价太大）
+    // 字体：cache-first，写进跨版本缓存（8 个字面约 51 MB，重下代价太大）
     if (url.pathname.startsWith('/assets/fonts/')) {
         event.respondWith(cacheFirstFont(request));
         return;

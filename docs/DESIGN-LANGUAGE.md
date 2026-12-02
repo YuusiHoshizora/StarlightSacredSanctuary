@@ -160,9 +160,15 @@
 ```css
 --font-sans: "Sarasa", "Sarasa Gothic SC", system-ui, "Segoe UI", sans-serif;   /* 全部标题与正文 */
 --font-mono: "Sarasa Mono", ui-monospace, "Cascadia Mono", Consolas, monospace; /* 读数、编号、英文副题 */
+--font-reading: "LXGW WenKai", var(--font-sans);                                 /* 仅「未归类档案」右栏正文 */
 ```
 
-- 只装 Regular / Bold 两个字面；`font-synthesis-weight: none`，**不用伪粗体**。
+- **阅读字体是一个独立角色，不是全站正文**：霞鹜文楷只用在「未归类档案」
+  （`archive/uncategorized`）的右栏正文，见 `assets/css/archive/document.css` 的「右栏正文」；
+  页面在 `<body>` 上写 `data-reading-font` 才生效，`archive/document` 等同版式页面不加就仍是 Sarasa。
+  它是 8 MB 的大文件，只在真的用到的页面上才下载、才参与加载屏预热。
+  导航 / 控件 / 标题 / 加载屏仍是 Sarasa，别把这一族并进 `--font-sans`。
+- 只装 Regular / Bold 两个字面（霞鹜文楷只有 Regular）；`font-synthesis-weight: none`，**不用伪粗体**。
 - 中文标题不加粗，靠**字号 + 字距 + 留白**分层；粗体只给正文里的关键词。
 - 拉丁文（英文副题、状态、代号）一律等宽 + 大写 + 宽字距（`.10–.26em`），这是"仪器铭牌"的语汇。
 - `font-display: block` 不变：加载屏等字体；内容页由 `sss-switch` 盖住字体解码窗口。

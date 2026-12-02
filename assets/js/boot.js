@@ -13,14 +13,15 @@
  *
  * 加载屏现在做的事（不再是"等几个事件"而已）：
  *   ① 等 Service Worker 预缓存完成（页面 / CSS / JS / 数据）
- *   ② 把 7 个字面**真的下载并解码**（约 42.8 MB；字体不进 SW 预缓存，太占更新流量）
+ *   ② 把用到的字面**真的下载并解码**（基础 7 个；「未归类档案」再加 1 个阅读字体，
+ *      合计约 51 MB。字体不进 SW 预缓存，太占更新流量）
  *   ③ 预取文章索引与最新一篇正文，ENTER 进主页面时不再现拉
  *   ④ 等 window load（页面自己的图片 / 样式都到位）
  *   ⑤ 再等资源活动安静下来（最多 4 秒），确认没有漏网之鱼
  * 每一项都对应一条真实的 Resource Timing，明细折叠在加载屏里（默认收起）。
  *
  * 字体单独放一个**跨版本**缓存（starlight-fonts-v1）：SW 每次换 CACHE_VERSION 都会
- * 把页面缓存整个换掉，如果字体也在里面，等于每次部署都要重下 43 MB。页面自己也会往
+ * 把页面缓存整个换掉，如果字体也在里面，等于每次部署都要重下 51 MB。页面自己也会往
  * 这个缓存里写（首次访问时 SW 还没接管本页，那时 fetch 到的字体 SW 存不下来）。
  * 页面里的 FONT_CACHE 与 sw.js 里的 FONT_CACHE 必须一致。
  * ========================================================================== */
@@ -115,6 +116,16 @@ function sssSupportsCrossDocVT() {
         { face: 'italic 400 16px "Sarasa Mono"', file: 'assets/fonts/SarasaMonoSC-Italic.woff2',      name: 'Sarasa Mono Italic' },
         { face: 'italic 700 16px "Sarasa Mono"', file: 'assets/fonts/SarasaMonoSC-BoldItalic.woff2',  name: 'Sarasa Mono Bold Italic' }
     ];
+
+    /* 阅读字体：霞鹜文楷（约 8 MB），只有 <body data-reading-font> 的页面（目前是
+       archive/uncategorized）用得上。所以按页面追加 —— 别的页面不该为这一份文件
+       多下一次 8 MB。样式声明见 global.css，令牌 --font-reading。 */
+    var READING_FONTS = [
+        { face: '400 16px "LXGW WenKai"',        file: 'assets/fonts/LXGWWenKai-Regular.woff2', name: 'LXGW WenKai Regular' }
+    ];
+    if (document.body && document.body.hasAttribute('data-reading-font')) {
+        FONTS = FONTS.concat(READING_FONTS);
+    }
 
     function start() {
         var boot = document.getElementById('boot');

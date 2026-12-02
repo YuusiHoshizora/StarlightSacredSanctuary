@@ -343,6 +343,20 @@ button:disabled, input:disabled, select:disabled, textarea:disabled,
     font-display: block;
 }
 
+/* ── 阅读字体：霞鹜文楷（LXGW WenKai）──
+   只给「未归类档案」右栏正文用（见 assets/css/archive/document.css 的「右栏正文」），
+   不是全站字体：导航 / 控件 / 标题仍是 Sarasa。令牌是 --font-reading。
+   只有 Regular 一个字面：`font-synthesis-weight: none` 下粗体会退回同字面而不是
+   伪粗体（与全站约定一致）。8 MB 级文件，只在真的用到它的页面上才下载、才参与
+   首屏预热（见 assets/js/boot.js 的 READING_FONTS）。 */
+@font-face {
+    font-family: "LXGW WenKai";
+    src: url("../fonts/LXGWWenKai-Regular.woff2") format("woff2");
+    font-weight: 400;
+    font-style: normal;
+    font-display: block;
+}
+
 /* ── 粗体：用真实的 Bold 字面 ──
    站内 @font-face 现在提供了真正的 Bold，所以粗体不再依赖浏览器合成、也不再用描边伪造
    （描边在文字被选中时不会被绘制，会出现"一选中就变细"）。 */

@@ -416,6 +416,50 @@
 }
 
 /* ==========================================================================
+   右栏正文：霞鹜文楷（LXGW WenKai）
+   --------------------------------------------------------------------------
+   这类文件档案页的右栏是「读」的一栏：.md 渲染出的 .markdown-body、各面板里的段落，
+   统一换成阅读字体（--font-reading，@font-face 在 global.css）。
+     · 目前只有「未归类档案」开启：<body data-reading-font>（见 archive/uncategorized）。
+       其它同版式的页面（如 archive/document）不加这个属性，右栏仍是 Sarasa；
+       要让某页也用它，只在那页 <body> 上加 data-reading-font 即可 —— 样式与
+       首屏预热（boot.js 的 READING_FONTS）都按这个属性判断。
+     · 作用范围只有 .document-profile__body —— 左栏名录 / 档案头 / 面包屑 / 导航不受影响；
+     · global.css 顶部 `*` 给每个元素都直接写了字体族，所以这里必须连后代一起写，
+       只写容器等于没改；
+     · 读数 / 状态 / 编号仍是等宽铭牌（--font-mono），下面逐条收回 —— 它们会被上面
+       那条后代选择器一并盖掉，漏一条就会出现「读数也跟着变楷体」。
+   ⚠️ 别把这一族并进 --font-sans：全站标题 / 控件 / 加载屏都要保持 Sarasa。
+   ========================================================================== */
+
+body[data-reading-font] .document-profile__body,
+body[data-reading-font] .document-profile__body * {
+    font-family: var(--font-reading);
+}
+
+/* 等宽收回：读取 / 失败状态、纸面抬头、播放读数、媒体说明与角标、文件大小、元信息读数、代码块 */
+body[data-reading-font] .document-profile__body .doc-md__state,
+body[data-reading-font] .document-profile__body .doc-md__failed,
+body[data-reading-font] .document-profile__body .doc-sheet__head,
+body[data-reading-font] .document-profile__body .doc-player__times,
+body[data-reading-font] .document-profile__body .doc-player__times *,
+body[data-reading-font] .document-profile__body .doc-media__caption,
+body[data-reading-font] .document-profile__body .doc-media__caption *,
+body[data-reading-font] .document-profile__body .doc-media__badge,
+body[data-reading-font] .document-profile__body .doc-media__empty-text,
+body[data-reading-font] .document-profile__body .doc-file__tag,
+body[data-reading-font] .document-profile__body .doc-file__size,
+body[data-reading-font] .document-profile__body .org-meta dd.doc-mono,
+body[data-reading-font] .document-profile__body .org-block__en,
+body[data-reading-font] .document-profile__body code,
+body[data-reading-font] .document-profile__body kbd,
+body[data-reading-font] .document-profile__body samp,
+body[data-reading-font] .document-profile__body pre,
+body[data-reading-font] .document-profile__body pre * {
+    font-family: var(--font-mono);
+}
+
+/* ==========================================================================
    媒体预览框
    --------------------------------------------------------------------------
    四种载体共用一条底座：深色取景框（.doc-media__open / .doc-media__frame）

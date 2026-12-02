@@ -361,12 +361,13 @@ a:hover { color: #FFD700; text-decoration-color: currentColor; }
 `document.fonts.check()` 在缓存已热时也返回 false，不能用来做判断。
 
 **加载屏做什么**：不是"等几个事件"，而是进门前把东西真正拿全 —— 等 SW 预缓存完成并接管
-本页 → 按 `FONTS` 清单逐个下载 7 个字面（≈ 42.8 MB）并 `document.fonts.load()` →
+本页 → 按 `FONTS` 清单逐个下载字面（基础 7 个 ≈ 42.8 MB；`data-reading-font` 的页面
+再追加 1 个 8 MB 的阅读字体霞鹜文楷）并 `document.fonts.load()` →
 预取文章索引与最新正文 → 等 `window load` → 再等资源活动安静 500ms。进度条按任务数走，
 百分比 / 总数 / 字节数 / 当前文件都来自真实事件。
 **读数区只放数据、不放说明**：没有"正在预缓存…""字体仅首次下载"这类句子，也没有明细列表；
 Resource Timing 只用来判断资源还在不在动。
-字体不在 SW 预缓存里（每次部署都重下 43 MB 受不了），单独放跨版本缓存
+字体不在 SW 预缓存里（每次部署都重下 51 MB 受不了），单独放跨版本缓存
 `starlight-fonts-v1`；加载屏自己的字面用 `SSS Boot Mono`（`font-display: swap`），
 避免 `block` 期读数区整片空白。
 

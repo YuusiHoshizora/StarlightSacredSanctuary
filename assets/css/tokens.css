@@ -114,6 +114,10 @@
     /* ================================================================ 4. 字体与层级 */
     --font-sans: "Sarasa", "Sarasa Gothic SC", system-ui, "Segoe UI", sans-serif;
     --font-mono: "Sarasa Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+    /* 阅读字体：只给「未归类档案」右栏正文（霞鹜文楷，见 assets/css/archive/document.css）。
+       它不参与全站 sans / mono 的分工 —— 标题、导航、控件仍是 Sarasa，
+       别把这一族并进 --font-sans。 */
+    --font-reading: "LXGW WenKai", var(--font-sans);
 
     --fs-display: clamp(36px, 5vw, 62px);
     --fs-h1: clamp(24px, 3.2vw, 30px);
