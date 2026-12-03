@@ -747,19 +747,34 @@ html.starmap-ui .starmap-panel-wrap{
     z-index: 4;
 }
 
-/* 选中星系不在视野：页面边缘的指向箭头（中点 → 星系 的射线与可见区域边缘的交点） */
+/* 选中星系不在视野：页面边缘的指向箭头（中点 → 星系 的射线与可见区域边缘的交点）。
+   箭头同时是一个按钮：点它把选中的星系平移到视野中心（只平移、不改比例尺）。
+   用 40px 的透明热区包住 28px 的字形，中心仍落在交点上，所以旋转 / 位置都不变。 */
 .starmap-os-page .starmap-edge-arrow{
     position:absolute;
     left:0;
     top:0;
     z-index:2;
-    width:0;
-    height:0;
+    width:40px;
+    height:40px;
+    padding:0;
+    border:0;
+    background:none;
     opacity:0;
     pointer-events:none;
     transition:opacity 0.15s ease;
+    -webkit-tap-highlight-color: transparent;
 }
-.starmap-os-page .starmap-edge-arrow.is-on{ opacity:1; }
+.starmap-os-page .starmap-edge-arrow.is-on{
+    opacity:1;
+    pointer-events:auto;
+    --cursor-kind: pointer; cursor: var(--cur-pointer);
+}
+.starmap-os-page .starmap-edge-arrow:focus-visible{
+    outline:1px solid rgba(var(--accent-rgb), 0.7);
+    outline-offset:-2px;
+    border-radius:50%;
+}
 .starmap-os-page .starmap-edge-arrow::before{
     content:"\203A";                  /* › */
     position:absolute;
@@ -772,6 +787,10 @@ html.starmap-ui .starmap-panel-wrap{
     color:var(--accent);
     text-shadow:0 0 10px rgba(var(--accent-rgb), 0.55);
     animation:starmap-edge-pulse 1.4s ease-in-out infinite;
+}
+.starmap-os-page .starmap-edge-arrow:hover::before,
+.starmap-os-page .starmap-edge-arrow:focus-visible::before{
+    color:var(--accent-bright);
 }
 @keyframes starmap-edge-pulse{
     0%, 100% { opacity:0.55; }

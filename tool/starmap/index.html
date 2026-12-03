@@ -209,8 +209,10 @@
                 </button>
             </div>
 
-            <!-- 选中星系不在当前视野里时，指向它的边缘箭头 -->
-            <div class="starmap-edge-arrow" id="starmap-edge-arrow" aria-hidden="true"></div>
+            <!-- 选中星系不在当前视野里时，指向它的边缘箭头；点它把星系平移到视野中心 -->
+            <div class="starmap-edge-arrow" id="starmap-edge-arrow"
+                 role="button" tabindex="-1" aria-hidden="true"
+                 aria-label="将选中的星系移到视野中心" title="将选中的星系移到视野中心"></div>
 
         </div>
 

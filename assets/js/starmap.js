@@ -233,14 +233,23 @@ function drawStarMap() {
 }
 
 /* ── 选中星系不在视野里：指向它的边缘箭头 ── */
+/* 箭头只在可见时进键盘焦点顺序；不可见时从 tab 链里摘掉，避免"摸黑"聚焦 */
+function setEdgeArrowVisible(arrow, visible) {
+  arrow.classList.toggle("is-on", visible);
+  arrow.tabIndex = visible ? 0 : -1;
+  arrow.setAttribute("aria-hidden", visible ? "false" : "true");
+  /* 键盘触发后箭头会随居中一起隐藏：别把焦点留在一个看不见的按钮上 */
+  if (!visible && document.activeElement === arrow) arrow.blur();
+}
+
 function updateEdgeArrow() {
   const arrow = document.getElementById("starmap-edge-arrow");
   if (!arrow) return;
-  if (overviewMode) { arrow.classList.remove("is-on"); return; }
-  if (!selectedId) { arrow.classList.remove("is-on"); return; }
+  if (overviewMode) { setEdgeArrowVisible(arrow, false); return; }
+  if (!selectedId) { setEdgeArrowVisible(arrow, false); return; }
 
   const sys = STARMAP_DATA.find((s) => s.id === selectedId);
-  if (!sys) { arrow.classList.remove("is-on"); return; }
+  if (!sys) { setEdgeArrowVisible(arrow, false); return; }
 
   const { w, h } = getCanvasScale();
   const p = systemPixel(sys, w, h);
@@ -255,7 +264,7 @@ function updateEdgeArrow() {
 
   /* 已经在视野里就不显示 */
   if (p.px >= 0 && p.px <= mapRight && p.py >= 0 && p.py <= h) {
-    arrow.classList.remove("is-on");
+    setEdgeArrowVisible(arrow, false);
     return;
   }
 
@@ -267,13 +276,13 @@ function updateEdgeArrow() {
   const cx = w / 2, cy = h / 2;           // 当前视角中点
   const dx = p.px - cx, dy = p.py - cy;
 
-  if (!dx && !dy) { arrow.classList.remove("is-on"); return; }
+  if (!dx && !dy) { setEdgeArrowVisible(arrow, false); return; }
 
   /* 中点 → 星系 的射线与可见区域求交 */
   const tx = dx > 0 ? (right - cx) / dx : dx < 0 ? (left - cx) / dx : Infinity;
   const ty = dy > 0 ? (bottom - cy) / dy : dy < 0 ? (top - cy) / dy : Infinity;
   const t = Math.min(tx, ty);
-  if (!isFinite(t) || t <= 0) { arrow.classList.remove("is-on"); return; }
+  if (!isFinite(t) || t <= 0) { setEdgeArrowVisible(arrow, false); return; }
 
   const ax = cx + dx * t;
   const ay = cy + dy * t;
@@ -281,9 +290,32 @@ function updateEdgeArrow() {
   arrow.style.top = ay + "px";
   arrow.style.transform =
     "translate(-50%, -50%) rotate(" + Math.atan2(dy, dx) + "rad)";
-  arrow.classList.add("is-on");
+  setEdgeArrowVisible(arrow, true);
 }
 window.SSS_UPDATE_EDGE_ARROW = updateEdgeArrow;
+
+/* 点边缘箭头：把选中的星系平移到视野中心。
+   只平移、比例尺不变；缓动直接用 SSS_COORD.panTo，
+   与「搜索定位 / 回到默认」是同一条 RESET_MS 指数趋近。 */
+function centerSelectedSystem() {
+  if (overviewMode || !selectedId) return;
+  const C = window.SSS_COORD;
+  const sys = STARMAP_DATA.find((s) => s.id === selectedId);
+  if (!C || !sys) return;
+  const cell = C.cell();
+  C.panTo(C.w() / 2 - Number(sys.x) * cell, C.h() / 2 - Number(sys.y) * cell);
+}
+
+const edgeArrowBtn = document.getElementById("starmap-edge-arrow");
+if (edgeArrowBtn) {
+  edgeArrowBtn.addEventListener("click", centerSelectedSystem);
+  edgeArrowBtn.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      centerSelectedSystem();
+    }
+  });
+}
 
 // ── 点击检测 ──
 function getSystemAt(clientX, clientY) {
