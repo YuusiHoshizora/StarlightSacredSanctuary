@@ -818,9 +818,9 @@ html.starmap-ui .starmap-panel-wrap{
     --ctl-border-hover: rgba(var(--accent-rgb), 0.55);
     --ctl-fg: rgba(236, 241, 255, 0.86);
     --ctl-radius: 0;
-    /* 等宽读数栈：拉丁 / 数字走系统等宽（Cascadia / Consolas）；
-       中文没有等宽字形，链尾回退到 Sarasa（更纱黑体），别落到雅黑 / 宋体。 */
-    --os-mono: ui-monospace, "Cascadia Mono", Consolas, "Sarasa", "Sarasa Gothic SC", monospace;
+    /* 等宽读数栈：仪表读数用等距更纱黑体 Sarasa Mono（拉丁 / 数字 / 中文都由它自带），
+       不再落到系统 Cascadia；只有字体没加载时才退回系统等宽 + Sarasa。 */
+    --os-mono: "Sarasa Mono", ui-monospace, "Cascadia Mono", Consolas, "Sarasa", "Sarasa Gothic SC", monospace;
     background: var(--sm-deep);
 }
 
