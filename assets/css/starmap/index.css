@@ -593,7 +593,7 @@ html.starmap-enter .starmap-os{
 }
 .starmap-os__name{
     margin:0;
-    font-family:ui-monospace, "Cascadia Mono", Consolas, monospace;
+    font-family:var(--os-mono);
     font-size:20px;
     letter-spacing:6px;
     color: var(--fg-1);
@@ -605,7 +605,7 @@ html.starmap-enter .starmap-os{
 }
 .starmap-os__dept{
     margin:6px 0 0;
-    font-family:ui-monospace, "Cascadia Mono", Consolas, monospace;
+    font-family:var(--os-mono);
     font-size:10px;
     letter-spacing:1.5px;
     color: var(--fg-4);
@@ -618,7 +618,7 @@ html.starmap-enter .starmap-os{
     margin-top:34px;
     padding-top:12px;
     border-top:1px solid rgba(190,208,255,0.16);
-    font-family:ui-monospace, "Cascadia Mono", Consolas, monospace;
+    font-family:var(--os-mono);
     font-size:10px;
     letter-spacing:2px;
     color: var(--fg-4);
@@ -640,7 +640,7 @@ html.starmap-enter .starmap-os{
 .starmap-os__readout{ margin-top:18px; }
 .starmap-os__line{
     margin:0 0 12px;
-    font-family:ui-monospace, "Cascadia Mono", Consolas, monospace;
+    font-family:var(--os-mono);
     font-size:12px;
     letter-spacing:1.5px;
     color: var(--fg-3);
@@ -818,7 +818,9 @@ html.starmap-ui .starmap-panel-wrap{
     --ctl-border-hover: rgba(var(--accent-rgb), 0.55);
     --ctl-fg: rgba(236, 241, 255, 0.86);
     --ctl-radius: 0;
-    --os-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    /* 等宽读数栈：拉丁 / 数字走系统等宽（Cascadia / Consolas）；
+       中文没有等宽字形，链尾回退到 Sarasa（更纱黑体），别落到雅黑 / 宋体。 */
+    --os-mono: ui-monospace, "Cascadia Mono", Consolas, "Sarasa", "Sarasa Gothic SC", monospace;
     background: var(--sm-deep);
 }
 
