@@ -17,11 +17,15 @@
 
    必须在 assets/js/background.js 之前加载。
    ============================================================ */
+/* 本页比例尺上下限：全页唯一一份。下面的 ZOOM_* 配置与滑块换算都引用它，
+   改档位只改这里（starmap.js 通过 SSS_COORD.limits() 拿，不再另存数值）。 */
+var SSS_ZOOM_MIN = 0.25, SSS_ZOOM_DEFAULT = 0.5, SSS_ZOOM_MAX = 1.45;
+
 /* 滑块位置 → 比例尺：与 starmap.js 的 zoomFromSliderPos 用同一套分段等比映射
    （0..0.5 从最小到默认，0.5..1 从默认到最大，于是默认比例尺恒在滑轨正中）。
    写在这里是为了在配置里直接算出「三等分处」对应的比例尺。 */
 function sssZoomAtSliderPos(t) {
-  var MIN = 0.25, DEF = 0.5, MAX = 1.45;   // 与下面 ZOOM_MIN / ZOOM_DEFAULT / ZOOM_MAX 一致
+  var MIN = SSS_ZOOM_MIN, DEF = SSS_ZOOM_DEFAULT, MAX = SSS_ZOOM_MAX;
   if (t <= 0.5) return MIN * Math.pow(DEF / MIN, t * 2);
   return DEF * Math.pow(MAX / DEF, (t - 0.5) * 2);
 }
@@ -52,9 +56,9 @@ window.SSS_BG = {
   COORD_SNAP_CELLS: 1,
   /* 比例尺：初始 0.5（视野较大，给以后加星系留空间），
      可缩到 0.25（约 136 小格高）、放到 1.45（小格 34px，能看到最小刻度） */
-  ZOOM_MIN: 0.25,
-  ZOOM_DEFAULT: 0.5,
-  ZOOM_MAX: 1.45,
+  ZOOM_MIN: SSS_ZOOM_MIN,
+  ZOOM_DEFAULT: SSS_ZOOM_DEFAULT,
+  ZOOM_MAX: SSS_ZOOM_MAX,
   SNAP: true,                // 暴露 window.SSS_COORD 给 starmap.js 对齐
 
   /* 底色与启动画面完全一致：#05060b + 中心冷光晕，不要极光 */

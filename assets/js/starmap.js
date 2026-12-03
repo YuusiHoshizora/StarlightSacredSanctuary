@@ -114,22 +114,44 @@ function startAnimation() {
 }
 
 // ── 画布尺寸管理 ──
-// 画布是 position:absolute 铺满 .starmap-layout 的，所以按外层布局盒子定尺寸，
-// 而不是按 .starmap-left（它现在只用于承载右侧信息栏，宽度已经不代表画布）。
+// 画布是 position:absolute 铺满 .starmap-layout 的，所以按外层布局盒子定尺寸。
+// 用 clientWidth / clientHeight（布局尺寸），不用 getBoundingClientRect()：首访的
+// 加载屏会给 <main> 挂 scale(0.992)，getBoundingClientRect 会把视觉缩放算进去，
+// 画布从此比容器小 0.8%（底部 / 右侧露出接缝）；布局尺寸不受 transform 影响。
+const canvasHost = canvas.closest(".starmap-layout") || canvas.parentElement;
+
 function resizeCanvas() {
-  const host = canvas.parentElement.parentElement || canvas.parentElement;
-  const rect = host.getBoundingClientRect();
-  canvas.width = rect.width * window.devicePixelRatio;
-  canvas.height = rect.height * window.devicePixelRatio;
-  canvas.style.width = rect.width + "px";
-  canvas.style.height = rect.height + "px";
+  const w = canvasHost.clientWidth;
+  const h = canvasHost.clientHeight;
+  if (!w || !h) return;                       // 布局还没展开：等 ResizeObserver 再来一次
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.round(w * dpr);
+  canvas.height = Math.round(h * dpr);
+  canvas.style.width = w + "px";
+  canvas.style.height = h + "px";
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+  ctx.scale(dpr, dpr);
+}
+
+/* 布局尺寸一变（滚动条出现 / 消失、窗口缩放、窄屏抽屉换位）就重新定尺寸并重画。
+   连续回调合并进一帧，避免反复清空画布。 */
+let resizeRaf = 0;
+function scheduleResize() {
+  if (resizeRaf) return;
+  resizeRaf = requestAnimationFrame(function () {
+    resizeRaf = 0;
+    resizeCanvas();
+    drawStarMap();
+  });
+}
+if (typeof ResizeObserver === "function") {
+  new ResizeObserver(scheduleResize).observe(canvasHost);
 }
 // ── 画布坐标 → 逻辑坐标 ──
+// 用布局尺寸（clientWidth/Height）而不是 getBoundingClientRect()：
+// 绘制空间是画布自己的 CSS 像素，不能把父级的视觉缩放算进来（同 resizeCanvas）。
 function getCanvasScale() {
-  const rect = canvas.getBoundingClientRect();
-  return { w: rect.width, h: rect.height };
+  return { w: canvas.clientWidth, h: canvas.clientHeight };
 }
 
 // ── 星系坐标 → 画布像素 ──
@@ -489,10 +511,7 @@ canvas.addEventListener("click", (e) => {
   selectSystem(sys);
 });
 
-window.addEventListener("resize", () => {
-  resizeCanvas();
-  drawStarMap();
-});
+window.addEventListener("resize", scheduleResize);
 
 // ── 缩放与平移 ──
 // 坐标纸与星系共用同一套变换，所以缩放时两者的相对位置始终对齐。
