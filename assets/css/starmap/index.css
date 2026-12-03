@@ -529,14 +529,16 @@ html.is-starmap-panning * {
     opacity:1;
     transition:opacity 0.45s ease;
     background:
+        /* 与本体同一层压暗墨：启动画面亮度和进入后的星野对齐，揭幕时不跳 */
+        linear-gradient(to bottom, rgba(4,9,30,0.10), rgba(4,9,30,0.38)),
         /* 大坐标：每 25 小格一条；位置与本体网格同相（本体原点在视口中心） */
-        linear-gradient(rgba(255,255,255,0.20) 1px, transparent 1px) 0 calc(50% + 100vh * 25 / 136) / 100% calc(100vh / 68 * 25),
-        linear-gradient(90deg, rgba(255,255,255,0.20) 1px, transparent 1px) calc(50% + 100vh * 25 / 136) 0 / calc(100vh / 68 * 25) 100%,
+        linear-gradient(rgba(190,208,255,0.18) 1px, transparent 1px) 0 calc(50% + 100vh * 25 / 136) / 100% calc(100vh / 68 * 25),
+        linear-gradient(90deg, rgba(190,208,255,0.18) 1px, transparent 1px) calc(50% + 100vh * 25 / 136) 0 / calc(100vh / 68 * 25) 100%,
         /* 中坐标：每 5 小格一条（星图默认比例尺 0.5 下的可见网格） */
-        linear-gradient(rgba(255,255,255,0.11) 1px, transparent 1px) 0 calc(50% + 100vh * 5 / 136) / 100% calc(100vh / 68 * 5),
-        linear-gradient(90deg, rgba(255,255,255,0.11) 1px, transparent 1px) calc(50% + 100vh * 5 / 136) 0 / calc(100vh / 68 * 5) 100%,
-        radial-gradient(circle at 50% 42%, rgba(40,52,86,0.32), rgba(5,6,11,0.98) 68%),
-        var(--ink-1000);
+        linear-gradient(rgba(190,208,255,0.10) 1px, transparent 1px) 0 calc(50% + 100vh * 5 / 136) / 100% calc(100vh / 68 * 5),
+        linear-gradient(90deg, rgba(190,208,255,0.10) 1px, transparent 1px) calc(50% + 100vh * 5 / 136) 0 / calc(100vh / 68 * 5) 100%,
+        radial-gradient(circle at 50% 42%, rgba(92,104,196,0.28), rgba(6,18,66,0) 68%),
+        linear-gradient(180deg, #283167 0%, #19234F 55%, #061242 100%);
 }
 html.starmap-enter .starmap-os{
     opacity:0;
@@ -546,7 +548,7 @@ html.starmap-enter .starmap-os{
 .starmap-os__frame{
     position:absolute;
     inset:20px;
-    border:1px solid rgba(255,255,255,0.06);
+    border:1px solid rgba(190,208,255,0.12);
     pointer-events:none;
 }
 .starmap-os__frame::before,
@@ -585,7 +587,7 @@ html.starmap-enter .starmap-os{
     flex:0 0 auto;
     width:34px;
     height:34px;
-    background:rgba(255,255,255,0.55);
+    background:rgba(206,220,255,0.72);
     -webkit-mask:url("../../img/logo_SSS.svg") center / contain no-repeat;
             mask:url("../../img/logo_SSS.svg") center / contain no-repeat;
 }
@@ -615,7 +617,7 @@ html.starmap-enter .starmap-os{
     gap:12px;
     margin-top:34px;
     padding-top:12px;
-    border-top:1px solid rgba(255,255,255,0.08);
+    border-top:1px solid rgba(190,208,255,0.16);
     font-family:ui-monospace, "Cascadia Mono", Consolas, monospace;
     font-size:10px;
     letter-spacing:2px;
@@ -626,7 +628,7 @@ html.starmap-enter .starmap-os{
     width:3px;
     height:3px;
     border-radius:50%;
-    background:rgba(255,255,255,0.25);
+    background:rgba(206,220,255,0.35);
     animation:starmap-os-dot 1.2s ease-in-out infinite;
 }
 .starmap-os__dots i:nth-child(2){ animation-delay:0.15s; }
@@ -646,7 +648,7 @@ html.starmap-enter .starmap-os{
 .starmap-os__bar{
     position:relative;
     height:2px;
-    background:rgba(255,255,255,0.12);
+    background:rgba(206,220,255,0.18);
     overflow:hidden;
 }
 .starmap-os__bar i{
@@ -792,22 +794,67 @@ html.starmap-ui .starmap-panel-wrap{
    Starmap®OS 本体外观
    --------------------------------------------------------------------------
    星图是独立系统，不跟主站的玻璃卡片 / 圆角 / 紫蓝配色走：
-   方块 + 发丝线 + 等宽字 + 金色读数，和启动画面同一套语言。
+   方块 + 发丝线 + 等宽字 + 奶油金读数，和启动画面同一套语言。
+   本页色板取自参考图：深靛蓝星野（#283167 → #061242）+ 星系核心的暖奶油金，
+   星点与刻度用偏冷的蓝白 —— 主站的紫金令牌到这里整体换掉。
    ========================================================================== */
 
 .starmap-os-page{
-    --ctl-bg: rgba(255, 255, 255, 0.035);
+    /* —— 星图页独立色板（只在本页生效，不影响 tokens.css）—— */
+    --accent: #F5D8A6;              /* 星系核心的暖奶油金：只用于"被点亮" */
+    --accent-rgb: 245, 216, 166;
+    --accent-bright: #FFF0CF;
+    --accent-deep: #C9A96B;
+    --line-accent: rgba(245, 216, 166, 0.42);
+    --nav-rgb: 8, 22, 72;           /* 面板 / 搜索底：深靛蓝，不再用主站的紫墨 */
+    --panel-rgb: 12, 28, 84;
+    --sm-deep: #061242;             /* 页面最深处（与天空底部同色） */
+    --sm-veil: rgba(6, 18, 66, 0.92);
+    --sm-veil-solid: rgba(6, 18, 66, 0.96);
+
+    --ctl-bg: rgba(214, 226, 255, 0.05);
     --ctl-bg-focus: rgba(var(--accent-rgb), 0.08);
-    --ctl-border: rgba(255, 255, 255, 0.14);
+    --ctl-border: rgba(214, 226, 255, 0.18);
     --ctl-border-hover: rgba(var(--accent-rgb), 0.55);
-    --ctl-fg: rgba(255, 255, 255, 0.82);
+    --ctl-fg: rgba(236, 241, 255, 0.86);
     --ctl-radius: 0;
     --os-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
-    background: var(--ink-1000);
+    background: var(--sm-deep);
 }
 
 /* 没有导航栏：页面从最顶上开始 */
 .starmap-os-page .starmap-layout{ padding-top: 0; }
+
+/* 参考图的视觉锚点：星系核心的暖光。压在星图上、面板与控件之下，
+   只做氛围（星点仍然清晰），不改变坐标读数。 */
+.starmap-os-page .starmap-layout::after{
+    content:"";
+    position:absolute;
+    inset:0;
+    z-index:0;                    /* 画布之上、面板（z-index 1）与控件（2）之下 */
+    pointer-events:none;
+    background:radial-gradient(circle at 50% 50%,
+        rgba(255, 206, 150, 0.07),
+        rgba(255, 206, 150, 0.02) 20%,
+        transparent 38%);
+}
+
+/* 主站的压暗层 `.overlay` 会把星野压成近黑（上 0.32 / 下 0.86 的紫墨），
+   星图页的靛蓝配色会被它吃掉，深色区还会发黑、和右侧面板对不上。
+   这里保留同样的"扫描线 + 上浅下深"语汇，只换成一层很薄的靛蓝薄雾。 */
+.starmap-os-page .overlay{
+    background:
+        repeating-linear-gradient(
+            to bottom,
+            rgba(178, 198, 255, 0.018) 0 1px,
+            transparent 1px 3px
+        ),
+        linear-gradient(
+            to bottom,
+            rgba(4, 9, 30, 0.10),
+            rgba(4, 9, 30, 0.38)
+        );
+}
 
 /* 全面浏览：信息栏"收起"而不是淡出 —— 与点面板上的箭头收起是同一个动作
    （整块 translateX(100%) 滑出右侧，把手也一起藏起来，边缘箭头同样收起）。
@@ -879,11 +926,11 @@ html.starmap-ui .starmap-panel-wrap{
     animation: os-connecting 1.2s ease-in-out infinite;
 }
 .starmap-os-page .map-readout__mode.is-offline{
-    color: #FF4D4D;
+    color: #FF6B7E;
 }
 .starmap-os-page .map-readout__mode.is-offline i{
-    background: #FF4D4D;
-    box-shadow: 0 0 7px rgba(255, 77, 77, 0.85);
+    background: #FF6B7E;
+    box-shadow: 0 0 7px rgba(255, 107, 126, 0.85);
     animation: none;
 }
 @keyframes os-connecting{
@@ -898,7 +945,7 @@ html.starmap-ui .starmap-panel-wrap{
     padding: 34px 32px;
     gap: 28px;
     backdrop-filter: none;
-    background: rgba(5, 6, 11, 0.92);
+    background: var(--sm-veil);
     border-left: 1px solid var(--line-1);
 }
 .starmap-os-page #system-info::before,
@@ -916,13 +963,15 @@ html.starmap-ui .starmap-panel-wrap{
     content: "SYSTEM INDEX";
     margin-bottom: 10px;
 }
+/* 星系名称（中文 / 英文）：用全站正文的 Sarasa（更纱黑体），不走等宽字读数那一套；
+   等宽只留给 SYSTEM INFO 眉头、数据值这类"仪器读数"。 */
 .starmap-os-page .system-name{
-    font-family: var(--os-mono);
+    font-family: var(--font-sans);
     font-size: 24px;
     letter-spacing: 5px;
 }
 .starmap-os-page .system-name-en{
-    font-family: var(--os-mono);
+    font-family: var(--font-sans);
     font-size: 11px;
     letter-spacing: 4px;
     text-transform: uppercase;
@@ -1004,7 +1053,7 @@ html.starmap-ui .starmap-panel-wrap{
 .starmap-os-page .map-search__list{
     border-radius: 0;
     backdrop-filter: none;
-    background: rgba(5, 6, 11, 0.96);
+    background: var(--sm-veil-solid);
     border: 1px solid rgba(255, 255, 255, 0.12);
 }
 .starmap-os-page .map-search__name{
@@ -1090,7 +1139,7 @@ html.starmap-ui .starmap-panel-wrap{
     border-top: 1px solid rgba(255, 255, 255, 0.14);
     border-radius: 16px 16px 0 0;
     box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.5);
-    background: rgba(5, 6, 11, 0.96);
+    background: var(--sm-veil-solid);
     backdrop-filter: none;
     -webkit-overflow-scrolling: touch;
   }
@@ -1107,7 +1156,7 @@ html.starmap-ui .starmap-panel-wrap{
     border: 1px solid rgba(255, 255, 255, 0.14);
     border-bottom: 0;
     border-radius: 10px 10px 0 0;
-    background: rgba(5, 6, 11, 0.96);
+    background: var(--sm-veil-solid);
     font-size: 20px;
     z-index: 4;
     transition: top 0.45s cubic-bezier(0.4, 0, 0.2, 1), color 0.2s ease;

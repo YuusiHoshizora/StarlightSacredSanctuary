@@ -25,13 +25,13 @@ let overviewMode = false;   // 全面浏览中：缩放 / 星系点击 / 信息�
 // ── 过渡动画参数 ──
 const ANIM_SPEED = 0.05;   // 每帧插值步长（越大越快）
 
-// 为每个星系创建动画状态（初始默认态：半透明 #8FA8C8）
+// 为每个星系创建动画状态（初始默认态：半透明星点 #D6E2FF）
 const animState = {};
 STARMAP_DATA.forEach(sys => {
   animState[sys.id] = {
     glowAlpha: 0,          // 光晕不透明度
-    glowR: 143, glowG: 168, glowB: 200, // 默认冷灰 (#8FA8C8)
-    dotBrightness: 0.5,       // 星点透明度（0.5半透明）
+    glowR: 106, glowG: 126, glowB: 208, // 默认蓝紫 (#6A7ED0)
+    dotBrightness: 0.90,      // 星点透明度（0.90：接近实心的星点）
     nameBrightness: 0,        // 名称透明度（0=完全透明）
   };
 });
@@ -41,27 +41,27 @@ let animFrameId = null;
 // ── 获取目标状态 ──
 function getTargetState(sysId) {
   if (selectedId === sysId) {
-    // 选中态：金色光晕 + 不透明金色星点
+    // 选中态：奶油金星系核心光晕 + 不透明暖白星点
     return {
-      glowAlpha: 0.35,
-      glowR: 242, glowG: 206, glowB: 123,  // #F2CE7B
+      glowAlpha: 0.50,
+      glowR: 255, glowG: 214, glowB: 150,  // #FFD696
       dotBrightness: 1.0,        // 完全不透明
       nameBrightness: 1,
     };
   } else if (hoveredId === sysId) {
-    // 悬停态：柔和金色光晕 + 较高透明度
+    // 悬停态：柔和奶油光晕 + 较高透明度
     return {
-      glowAlpha: 0.15,
-      glowR: 242, glowG: 206, glowB: 123,
-      dotBrightness: 0.8,        // 较明显
-      nameBrightness: 0.85,
+      glowAlpha: 0.26,
+      glowR: 255, glowG: 224, glowB: 176,  // #FFE0B0
+      dotBrightness: 0.98,       // 较明显
+      nameBrightness: 0.9,
     };
   } else {
-    // 默认态：极淡灰色光晕、半透明星点
+    // 默认态：极淡蓝紫光晕、半透明蓝白星点
     return {
-      glowAlpha: 0.05,
-      glowR: 143, glowG: 168, glowB: 200,
-      dotBrightness: 0.5,
+      glowAlpha: 0.10,
+      glowR: 106, glowG: 126, glowB: 208,  // #6A7ED0
+      dotBrightness: 0.90,
       nameBrightness: 0,
     };
   }
@@ -186,7 +186,7 @@ function drawStarMap() {
     const isActive = (selectedId === sys.id || hoveredId === sys.id);
 
     // ── 光晕 ──
-    const glowRadius = 16;
+    const glowRadius = 18;
     const glowColor = `rgba(${Math.round(s.glowR)},${Math.round(s.glowG)},${Math.round(s.glowB)},${s.glowAlpha})`;
     const gradient = ctx.createRadialGradient(px, py, 0, px, py, glowRadius);
     gradient.addColorStop(0, glowColor);
@@ -197,33 +197,34 @@ function drawStarMap() {
     ctx.fill();
 
     // ── 星点 ──
-    // 颜色固定：默认钢青 #8FA8C8 (143,168,200) / 激活圣域金 #F2CE7B (242,206,123)
-    const dotR = isActive ? 255 : 192;
-    const dotG = isActive ? 215 : 192;
-    const dotB = isActive ? 32  : 192;
+    // 颜色固定：默认近白 #F2F6FF (242,246,255) / 激活奶油金 #FFE8BE (255,232,190)
+    const dotR = isActive ? 255 : 242;
+    const dotG = isActive ? 232 : 246;
+    const dotB = isActive ? 190 : 255;
     // 透明度由 dotBrightness 控制，0→全透明，1→不透明
     ctx.beginPath();
     ctx.arc(px, py, 4, 0, Math.PI * 2);
     ctx.fillStyle = `rgba(${dotR},${dotG},${dotB},${s.dotBrightness})`;
     ctx.fill();
 
-    // ── 选中时外圈（颜色为 #F2CE7B） ──
+    // ── 选中时外圈（颜色为 #FFD696） ──
     if (selectedId === sys.id) {
       ctx.beginPath();
       ctx.arc(px, py, 8, 0, Math.PI * 2);
-      ctx.strokeStyle = `rgba(242, 206, 123,${s.glowAlpha * 1.2})`;
+      ctx.strokeStyle = `rgba(255, 214, 150,${s.glowAlpha * 1.2})`;
       ctx.lineWidth = 1.5;
       ctx.stroke();
     }
 
     // ── 名称标签 ──
     // 颜色同样固定，透明度用 nameBrightness 过渡
-    const nR = isActive ? 255 : 192;
-    const nG = isActive ? 215 : 192;
-    const nB = isActive ? 32  : 192;
+    const nR = isActive ? 255 : 206;
+    const nG = isActive ? 230 : 220;
+    const nB = isActive ? 180 : 255;
     if (showLabels) {
       ctx.fillStyle = `rgba(${nR},${nG},${nB},${s.nameBrightness})`;
-      ctx.font = "15px 'Sarasa'";
+      /* 星名用更纱黑体（全站正文字面）；带上回退族，字体还没就位时也不至于是别的字体 */
+      ctx.font = '15px "Sarasa", "Sarasa Gothic SC", sans-serif';
       ctx.textAlign = "center";
       ctx.fillText(sys.name, px, py - 14);
     }
@@ -1150,4 +1151,12 @@ if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", init);
 } else {
   init();
+}
+
+/* 字体是异步加载的：首帧如果抢在 Sarasa 就位前画出，canvas 上的星名会落到
+   回退字体，而且画布不会自己重画。字体就绪后补一帧，保证星名始终是更纱黑体。 */
+if (document.fonts && document.fonts.load) {
+  document.fonts.load('15px "Sarasa"').then(function () {
+    if (canvas.width) drawStarMap();
+  }, function () { /* 字体加载失败就维持当前这一帧 */ });
 }
