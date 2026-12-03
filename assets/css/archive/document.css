@@ -427,14 +427,23 @@
      · 作用范围只有 .document-profile__body —— 左栏名录 / 档案头 / 面包屑 / 导航不受影响；
      · global.css 顶部 `*` 给每个元素都直接写了字体族，所以这里必须连后代一起写，
        只写容器等于没改；
-     · 读数 / 状态 / 编号仍是等宽铭牌（--font-mono），下面逐条收回 —— 它们会被上面
-       那条后代选择器一并盖掉，漏一条就会出现「读数也跟着变楷体」。
+     · 读数 / 状态 / 编号仍是等宽铭牌（--font-mono）；栏目标题（.org-block__head，
+       如「正文 / CONTENT」）也恢复全站 sans —— 它们都不是正文，下面逐条收回。
+       这些元素会被上面那条后代选择器一并盖掉，漏一条就会出现「标签也跟着变楷体」。
    ⚠️ 别把这一族并进 --font-sans：全站标题 / 控件 / 加载屏都要保持 Sarasa。
    ========================================================================== */
 
 body[data-reading-font] .document-profile__body,
 body[data-reading-font] .document-profile__body * {
     font-family: var(--font-reading);
+}
+
+/* 面板标题不是正文：「正文 / CONTENT」这类栏目标签恢复全站 sans，
+   不进阅读字体（它是界面铭牌，不是文章内容）。放在等宽收回之前，
+   让下面 .org-block__en 的等宽仍然压得住它。 */
+body[data-reading-font] .document-profile__body .org-block__head,
+body[data-reading-font] .document-profile__body .org-block__head * {
+    font-family: var(--font-sans);
 }
 
 /* 等宽收回：读取 / 失败状态、纸面抬头、播放读数、媒体说明与角标、文件大小、元信息读数、代码块 */
