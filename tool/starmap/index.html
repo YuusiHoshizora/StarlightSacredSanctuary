@@ -153,7 +153,18 @@
                 <!-- 比例尺控制：缩小 / 滑块（辅助缩放，不显示数值）/ 放大 / 回到默认
                      滑块夹在两个按钮之间，拖动方向与紧邻的按钮一致：
                      向左 = 缩小（同左侧「−」），向右 = 放大（同右侧「+」）。 -->
-                <div class="map-zoom" role="group" aria-label="比例尺控制">
+                <div class="map-zoom" role="group" aria-label="星图控制">
+                    <!-- 滤镜：控制条最左边的下拉菜单；“无”是每次进入的默认状态 -->
+                    <div class="map-filter" id="map-filter">
+                        <button type="button" id="filter-btn" class="map-zoom__btn map-filter__btn"
+                                aria-haspopup="true" aria-expanded="false" aria-controls="filter-menu">滤镜</button>
+                        <div class="map-filter__menu" id="filter-menu" role="menu" aria-label="滤镜" hidden>
+                            <button type="button" class="map-filter__item is-active" role="menuitemradio"
+                                    aria-checked="true" data-mode="none">无</button>
+                            <button type="button" class="map-filter__item" role="menuitemradio"
+                                    aria-checked="false" data-mode="faction">势力范围</button>
+                        </div>
+                    </div>
                     <button type="button" id="overview-btn" class="map-zoom__btn map-zoom__btn--overview"
                             aria-label="全面浏览" title="全面浏览">
                         <svg viewBox="0 0 24 24" aria-hidden="true">

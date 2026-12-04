@@ -65,7 +65,7 @@ html.is-starmap-panning * {
   position: absolute;
   left: 32px;
   bottom: 28px;
-  z-index: 2;
+  z-index: 3;                 /* 高于边缘箭头（2）：箭头落到左下角时别挡住滤镜 / 缩放按钮 */
 
   display: flex;
   align-items: center;
@@ -1094,6 +1094,62 @@ html.starmap-ui .starmap-panel-wrap{
     letter-spacing: 1px;
 }
 
+/* 滤镜：控制条最左边的文字菜单按钮（“无”是默认态） */
+.starmap-os-page .map-filter{
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+.starmap-os-page .map-filter__btn{
+    width: auto;
+    min-width: 0;
+    padding: 0 12px;
+    font-family: var(--os-mono);
+    font-size: 12px;
+    letter-spacing: 2px;
+    white-space: nowrap;
+}
+.starmap-os-page .map-filter__btn.is-on{
+    color: var(--accent);
+    border-color: rgba(var(--accent-rgb), 0.7);
+    background: rgba(var(--accent-rgb), 0.08);
+}
+.starmap-os-page .map-filter__menu{
+    position: absolute;
+    left: 0;
+    bottom: calc(100% + 8px);
+    min-width: 136px;
+    padding: 6px;
+    display: flex;
+    flex-direction: column;
+    background: var(--sm-veil-solid);
+    border: 1px solid rgba(214, 226, 255, 0.18);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+}
+.starmap-os-page .map-filter__menu[hidden]{ display: none; }
+.starmap-os-page .map-filter__item{
+    display: block;
+    width: 100%;
+    padding: 8px 10px;
+    border: 0;
+    background: none;
+    text-align: left;
+    font-family: var(--os-mono);
+    font-size: 12px;
+    letter-spacing: 1.5px;
+    color: var(--fg-3);
+    --cursor-kind: pointer; cursor: var(--cur-pointer);
+}
+.starmap-os-page .map-filter__item:hover,
+.starmap-os-page .map-filter__item:focus-visible{
+    color: var(--accent-bright);
+    background: rgba(var(--accent-rgb), 0.08);
+    outline: none;
+}
+.starmap-os-page .map-filter__item.is-active{
+    color: var(--accent);
+}
+
 /* ==========================================================================
    窄屏：信息栏从右侧栏改成底部抽屉
    --------------------------------------------------------------------------
@@ -1241,6 +1297,13 @@ html.starmap-ui .starmap-panel-wrap{
     width: 120px;
     height: 40px;
   }
+  /* 手机上的控件更高：滤镜按钮保留文字，但不占满一个图标按钮的宽度 */
+  .starmap-os-page .map-filter__btn {
+    width: auto;
+    padding: 0 8px;
+    font-size: 12px;
+    letter-spacing: 1px;
+  }
   .starmap-os-page .map-search__list {
     max-width: min(78vw, 300px);
   }
@@ -1263,6 +1326,11 @@ html.starmap-ui .starmap-panel-wrap{
     font-size: 12px;
     background-position: 6px center;
     background-size: 13px 13px;
+  }
+  .starmap-os-page .map-filter__btn {
+    padding: 0 6px;
+    font-size: 11px;
+    letter-spacing: 0;
   }
 }
 

@@ -14,6 +14,7 @@ const STARMAP_DATA = [
     "planets": 2,
     "starType": "黑洞",
     "developmentLevel": "休整阶段",
+    "faction": "SSS",
     "description": "B-1203黑洞位于星光圣域的边境，是星光圣域位于伊谢尔伦回廊的前线。",
     "x": 128,
     "y": -8
@@ -26,6 +27,7 @@ const STARMAP_DATA = [
     "planets": 0,
     "starType": "黑洞",
     "developmentLevel": "完全",
+    "faction": "SSS",
     "description": "B-1206黑洞位于维斯佩拉和P-304脉冲星附近，是研究重力、时空、视界等方向的绝佳场所。",
     "x": -2,
     "y": 1
@@ -38,6 +40,7 @@ const STARMAP_DATA = [
     "planets": 1,
     "starType": "黑洞",
     "developmentLevel": "休整阶段",
+    "faction": "SSS",
     "description": "B-516黑洞位于星光圣域的边境，是星光圣域研究寂静领域的前哨站之一。",
     "x": -97,
     "y": 28
@@ -50,6 +53,7 @@ const STARMAP_DATA = [
     "planets": 1,
     "starType": "黑洞",
     "developmentLevel": "深入阶段",
+    "faction": "SSS",
     "description": "B-970黑洞位于星光圣域的边境，是星光圣域位于罗素费亚回廊的前线。",
     "x": 57,
     "y": 54
@@ -62,6 +66,7 @@ const STARMAP_DATA = [
     "planets": 2,
     "starType": "中子星",
     "developmentLevel": "休整阶段",
+    "faction": "SSS",
     "description": "N-373中子星是星光圣域用于补给的星系之一。",
     "x": 12,
     "y": 43
@@ -74,6 +79,7 @@ const STARMAP_DATA = [
     "planets": 0,
     "starType": "中子星",
     "developmentLevel": "休整阶段",
+    "faction": "SSS",
     "description": "N-9中子星位于星光圣域与阿尔赫尼托追随者教团边境，是星光圣域用于防范阿尔赫尼托追随者教团进攻的主要前哨。",
     "x": -3,
     "y": 70
@@ -86,6 +92,7 @@ const STARMAP_DATA = [
     "planets": 0,
     "starType": "脉冲星",
     "developmentLevel": "休整阶段",
+    "faction": "SSS",
     "description": "星光圣域边境探索指挥中心所在星系。",
     "x": -8,
     "y": -36
@@ -98,6 +105,7 @@ const STARMAP_DATA = [
     "planets": 0,
     "starType": "脉冲星",
     "developmentLevel": "次核心阶段",
+    "faction": "SSS",
     "description": "P-303脉冲星位于星光圣域与阿尔赫尼托追随者教团边境，是星光圣域用于防范阿尔赫尼托追随者教团的通信中心。",
     "x": -1,
     "y": 65
@@ -110,6 +118,7 @@ const STARMAP_DATA = [
     "planets": 1,
     "starType": "脉冲星",
     "developmentLevel": "完全",
+    "faction": "SSS",
     "description": "星光圣域科研中心所在地。借助脉冲星的脉冲电磁信号，星光圣域能够进行对时间的精细校准和通常宇宙内的导航。",
     "x": 0,
     "y": 2
@@ -122,6 +131,7 @@ const STARMAP_DATA = [
     "planets": 1,
     "starType": "类星体",
     "developmentLevel": "核心阶段",
+    "faction": "SSS",
     "description": "维斯佩拉主防御系统的最外层节点之一。",
     "x": 6,
     "y": 9
@@ -134,6 +144,7 @@ const STARMAP_DATA = [
     "planets": 8,
     "starType": "O、G",
     "developmentLevel": "深入阶段",
+    "faction": "SSS",
     "description": "亚斯科洛莱雅位于星光圣域的边境，是星光圣域位于伊谢尔伦回廊的前线。",
     "x": 127,
     "y": -6
@@ -146,6 +157,7 @@ const STARMAP_DATA = [
     "planets": 1,
     "starType": "G、M",
     "developmentLevel": "深入阶段",
+    "faction": "SSS",
     "description": "兰斯德亚是星光圣域用于补给的星系之一。",
     "x": 46,
     "y": -3
@@ -158,6 +170,7 @@ const STARMAP_DATA = [
     "planets": 6,
     "starType": "K、M",
     "developmentLevel": "完全",
+    "faction": "SSS",
     "description": "星光圣域的工业星系，星光圣域大部分半永久性生产线都位于此星系。同时，这里也是进入维斯佩拉星系的检查站之一，重点为计划与星光圣域进行贸易的商业舰船进行检查。",
     "x": 3,
     "y": 3
@@ -170,6 +183,7 @@ const STARMAP_DATA = [
     "planets": 4,
     "starType": "F",
     "developmentLevel": "深入阶段",
+    "faction": "SSS",
     "description": "埃罗尔位于星光圣域的边境，是星光圣域研究寂静领域的主要前哨站。",
     "x": -62,
     "y": -52
@@ -182,6 +196,7 @@ const STARMAP_DATA = [
     "planets": 5,
     "starType": "G、G",
     "developmentLevel": "完全",
+    "faction": "SSS",
     "description": "星光圣域的难民安置星系。",
     "x": 0,
     "y": -2
@@ -194,6 +209,7 @@ const STARMAP_DATA = [
     "planets": 3,
     "starType": "B",
     "developmentLevel": "核心阶段",
+    "faction": "SSS",
     "description": "维斯佩拉主防御系统的最外层节点之一。",
     "x": 8,
     "y": 8
@@ -206,6 +222,7 @@ const STARMAP_DATA = [
     "planets": 8,
     "starType": "K",
     "developmentLevel": "次核心阶段",
+    "faction": "SSS",
     "description": "天镜是在第一次远距离探索时发现的星系，因该星系与太阳相似而得名，特别是第三行星“仿地星”，其环境与地球别无二致，成为大部分无法前往地球旅行人的代替选择。",
     "x": 48,
     "y": 39
@@ -218,6 +235,7 @@ const STARMAP_DATA = [
     "planets": 8,
     "starType": "G",
     "developmentLevel": "完全",
+    "faction": "U.N.E.",
     "description": "地球联合国的首都所在星系，人类的母星。地球联合国对该星系进行了充分而完全的开发，加上该星系的政治地位，让该星系成为了全宇宙最为繁华的星系，没有之一。尽管随着地球联合国的衰落，太阳的经济地位大不如前，但仍有许多传统的企业选择在太阳进行贸易。",
     "x": 500,
     "y": 500
@@ -230,6 +248,7 @@ const STARMAP_DATA = [
     "planets": 3,
     "starType": "A",
     "developmentLevel": "次核心阶段",
+    "faction": "SSS",
     "description": "威斯塔尔是组织“太空环境观测局”总局所在星系，也是星光圣域用于检测寂静领域的站点之一。",
     "x": -25,
     "y": -8
@@ -242,6 +261,7 @@ const STARMAP_DATA = [
     "planets": 5,
     "starType": "O、K、K",
     "developmentLevel": "休整阶段",
+    "faction": "SSS",
     "description": "尤利恩位于星光圣域与阿尔赫尼托追随者教团边境，是星光圣域用于防范阿尔赫尼托追随者教团进攻的堡垒之一。",
     "x": -5,
     "y": 69
@@ -254,6 +274,7 @@ const STARMAP_DATA = [
     "planets": 5,
     "starType": "M",
     "developmentLevel": "完全",
+    "faction": "SSS",
     "description": "星光圣域的工业星系，星光圣域大部分半固定及固定船坞都位于此星系。其第二行星“巴贝奇”上有着丰富的金属资源。",
     "x": 2,
     "y": 1
@@ -266,6 +287,7 @@ const STARMAP_DATA = [
     "planets": 2,
     "starType": "M",
     "developmentLevel": "次核心阶段",
+    "faction": "SSS",
     "description": "弗里吉杜斯是星光圣域用于补给的星系之一。",
     "x": 21,
     "y": -7
@@ -278,6 +300,7 @@ const STARMAP_DATA = [
     "planets": 0,
     "starType": "K",
     "developmentLevel": "深入阶段",
+    "faction": "SSS",
     "description": "斯达尔科为星光圣域的半边境星系，由于其战略价值较低，星光圣域并未优先开发此星系。",
     "x": -51,
     "y": -37
@@ -290,6 +313,7 @@ const STARMAP_DATA = [
     "planets": 6,
     "starType": "K、M",
     "developmentLevel": "次核心阶段",
+    "faction": "SSS",
     "description": "残阳中的行星BSα-1（又称“星海星”）是闻名宇宙的度假行星，也是星光圣域用于正式外交的地点之一。",
     "x": 6,
     "y": 7
@@ -302,6 +326,7 @@ const STARMAP_DATA = [
     "planets": 3,
     "starType": "红巨星",
     "developmentLevel": "完全",
+    "faction": "SSS",
     "description": "法兰海德是维斯佩拉主防御系统的最外层节点之一，同时为前往残阳的旅客提供引导。",
     "x": 12,
     "y": 5
@@ -314,6 +339,7 @@ const STARMAP_DATA = [
     "planets": 5,
     "starType": "F",
     "developmentLevel": "次核心阶段",
+    "faction": "SSS",
     "description": "洛伦伍德是在第一次远距离探索时发现的星系，该星系中有两颗存在生命的行星，其中一颗上更是覆盖着大范围的森林。",
     "x": 32,
     "y": 38
@@ -326,6 +352,7 @@ const STARMAP_DATA = [
     "planets": 2,
     "starType": "B、B",
     "developmentLevel": "次核心阶段",
+    "faction": "SSS",
     "description": "爱梅斯是人类第一次认识到寂静领域存在的星系，也是星光圣域位于伊谢尔伦回廊附近的主补给站所在星系。",
     "x": 125,
     "y": -24
@@ -338,6 +365,7 @@ const STARMAP_DATA = [
     "planets": 13,
     "starType": "K",
     "developmentLevel": "休整阶段",
+    "faction": "SSS",
     "description": "特尔位于伊谢尔伦回廊入口与罗素费亚回廊入口连线的中点附近，是星光圣域用于监测大空洞的主要星系之一，也是星光圣域边境防护指挥中心所在星系。",
     "x": 95,
     "y": 12
@@ -350,6 +378,7 @@ const STARMAP_DATA = [
     "planets": 5,
     "starType": "B、B",
     "developmentLevel": "休整阶段",
+    "faction": "SSS",
     "description": "瑞狄恩是星光圣域用于补给的星系之一。",
     "x": 28,
     "y": 18
@@ -362,6 +391,7 @@ const STARMAP_DATA = [
     "planets": 0,
     "starType": "蓝巨星",
     "developmentLevel": "完全",
+    "faction": "SSS",
     "description": "星光圣域的难民安置星系。",
     "x": -1,
     "y": -4
@@ -374,6 +404,7 @@ const STARMAP_DATA = [
     "planets": 3,
     "starType": "G、G",
     "developmentLevel": "完全",
+    "faction": "SSS",
     "description": "星光圣域的舰队处理星系，大多数不便移动的巨型船坞和绝大多数舰队驻地均位于此星系。同时，进入此星系需要星辰矩阵的通行证明，否则星光圣域有权直接击毁擅自进入纳迪里斯星系引力井的任何舰船。",
     "x": -2,
     "y": -1
@@ -386,6 +417,7 @@ const STARMAP_DATA = [
     "planets": 12,
     "starType": "B、B、K",
     "developmentLevel": "完全",
+    "faction": "SSS",
     "description": "星光圣域的名义首都所在星系，也是星光圣域舰队最常驻留的位置。目前，星光圣域已经实现了对此星系的完全开发，加上完善的辅助设施，让维斯佩拉星系能够成为通常宇宙中极为繁华的星系之一。",
     "x": 0,
     "y": 0
@@ -398,6 +430,7 @@ const STARMAP_DATA = [
     "planets": 0,
     "starType": "白矮星、白矮星、白矮星",
     "developmentLevel": "核心阶段",
+    "faction": "SSS",
     "description": "苍白森林由三颗白矮星所组成，并且星系附近频繁出现电磁风暴，故星光圣域将该星系作为研究星系和堡垒星系，作为维斯佩拉主防御系统的最外层节点之一。",
     "x": 4,
     "y": 10
@@ -410,6 +443,7 @@ const STARMAP_DATA = [
     "planets": 0,
     "starType": "黑洞",
     "developmentLevel": "深入阶段",
+    "faction": "SSS",
     "description": "阿尔达里亚为星光圣域的半边缘核心星系，其资源匮乏，但具备独特的资源，故星光圣域计划在未来开发此星系，并可能提前进行开发。",
     "x": 88,
     "y": -14
@@ -422,6 +456,7 @@ const STARMAP_DATA = [
     "planets": 3,
     "starType": "G",
     "developmentLevel": "完全",
+    "faction": "SSS",
     "description": "星光圣域的通信枢纽之一，在索拉克分支矩阵“阿斯特拉利斯”的辅助下，阿斯特拉利斯成为全宇宙知名的服务器集群地之一，同时也是星域网的主服务器所在星系。",
     "x": 2,
     "y": -1

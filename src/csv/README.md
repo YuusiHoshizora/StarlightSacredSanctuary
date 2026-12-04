@@ -129,7 +129,8 @@ node src/scripts/data-csv.mjs export   # 反向：把当前 JS 导回 CSV（会�
 
 `systems.csv`，一个星系一行：`id` · `name` · `nameEn` · `starCount`（恒星数）·
 `planets`（行星数）· `starType`（恒星类型）· `developmentLevel`（开发程度）·
-`description`（资料文本）· `x` / `y`（小格坐标，原点 = 维斯佩拉星系，x 向右、y 向下）。
+`faction`（所属势力，如 `SSS` / `U.N.E.`）· `description`（资料文本）·
+`x` / `y`（小格坐标，原点 = 维斯佩拉星系，x 向右、y 向下）。
 
 ---
 

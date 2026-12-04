@@ -172,6 +172,328 @@ function systemPixel(sys, w, h) {
   return { px: w / 2 + sys.x * c, py: h / 2 + sys.y * c };
 }
 
+// ── 势力范围（滤镜） ──
+// 势力数据在 STARMAP_DATA[].faction（CSV 的 faction 列）；颜色是各势力的代表色。
+// 范围按「同一势力的星系连线 → 最外侧连线」来画：把连通星系的外壳（凸包）作为领地，
+// 外框不透明、内部 50% 填充；不同势力外壳重叠的部分画成交替斜线（冲突）。
+const FACTION_COLORS = {
+  SSS: "#3A3072",
+  "U.N.E.": "#0057A0"
+};
+const FACTION_FALLBACK_COLOR = "#6B7A99";   // 新势力还没配色时的中性灰
+const FACTION_LINK_MAX = 100;               // 曼哈顿距离阈值（小格）
+const FACTION_MIN_RADIUS = 4;               // 单星系 / 两星系势力的最小范围半径（小格）
+
+let displayMode = "none";                   // "none" | "faction"
+let factionTerritories = null;              // 世界坐标下算好的领地 / 冲突，首次绘制时构建
+
+function factionColor(name) {
+  return FACTION_COLORS[name] || FACTION_FALLBACK_COLOR;
+}
+
+/* 小格坐标 → 画布像素。系统点仍走 systemPixel（吸附到格点）；
+   领地多边形的顶点可能是小数（圆 / 胶囊），这里不吸附，保持轮廓平滑。 */
+function worldToPixel(x, y) {
+  const C = window.SSS_COORD;
+  if (C) {
+    const cell = C.cell();
+    const pan = C.pan();
+    return { px: x * cell + pan[0], py: y * cell + pan[1] };
+  }
+  const { w, h } = getCanvasScale();
+  const c = Math.min(w, h) / 40;
+  return { px: w / 2 + x * c, py: h / 2 + y * c };
+}
+
+// ── 几何工具（全部在世界坐标 / 小格里算） ──
+function cross2(ax, ay, bx, by) { return ax * by - ay * bx; }
+
+function polygonSignedArea(poly) {
+  let area = 0;
+  for (let i = 0, n = poly.length; i < n; i++) {
+    const p = poly[i], q = poly[(i + 1) % n];
+    area += p.x * q.y - q.x * p.y;
+  }
+  return area / 2;
+}
+function ensureCCW(poly) {
+  return polygonSignedArea(poly) < 0 ? poly.slice().reverse() : poly;
+}
+
+function convexHull(points) {
+  const pts = points.slice().sort((a, b) => a.x - b.x || a.y - b.y);
+  if (pts.length <= 2) return pts;
+
+  const build = (list) => {
+    const out = [];
+    for (const p of list) {
+      while (out.length >= 2) {
+        const a = out[out.length - 2], b = out[out.length - 1];
+        if (cross2(b.x - a.x, b.y - a.y, p.x - b.x, p.y - b.y) > 0) break;
+        out.pop();
+      }
+      out.push(p);
+    }
+    return out;
+  };
+
+  const lower = build(pts);
+  const upper = build(pts.slice().reverse());
+  lower.pop();
+  upper.pop();
+  return ensureCCW(lower.concat(upper));
+}
+
+function pointInPolygon(p, poly) {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const a = poly[i], b = poly[j];
+    if ((a.y > p.y) !== (b.y > p.y) &&
+        p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) {
+      inside = !inside;
+    }
+  }
+  return inside;
+}
+
+function segmentsIntersect(p1, p2, p3, p4) {
+  const d1 = cross2(p2.x - p1.x, p2.y - p1.y, p3.x - p1.x, p3.y - p1.y);
+  const d2 = cross2(p2.x - p1.x, p2.y - p1.y, p4.x - p1.x, p4.y - p1.y);
+  const d3 = cross2(p4.x - p3.x, p4.y - p3.y, p1.x - p3.x, p1.y - p3.y);
+  const d4 = cross2(p4.x - p3.x, p4.y - p3.y, p2.x - p3.x, p2.y - p3.y);
+  return ((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) &&
+         ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0));
+}
+
+function segmentIntersectsPolygon(a, b, poly) {
+  if (!poly || poly.length < 3) return false;
+  if (pointInPolygon(a, poly) || pointInPolygon(b, poly)) return true;
+  for (let i = 0, n = poly.length; i < n; i++) {
+    if (segmentsIntersect(a, b, poly[i], poly[(i + 1) % n])) return true;
+  }
+  return false;
+}
+
+/* 线段交点（用于 Sutherland–Hodgman 裁剪） */
+function lineIntersection(p1, p2, p3, p4) {
+  const d = cross2(p2.x - p1.x, p2.y - p1.y, p4.x - p3.x, p4.y - p3.y);
+  if (Math.abs(d) < 1e-9) return { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 };
+  const t = cross2(p3.x - p1.x, p3.y - p1.y, p4.x - p3.x, p4.y - p3.y) / d;
+  return { x: p1.x + (p2.x - p1.x) * t, y: p1.y + (p2.y - p1.y) * t };
+}
+
+/* 两个凸多边形求交（clip 为逆时针） */
+function clipPolygon(subject, clip) {
+  let output = subject;
+  for (let i = 0, n = clip.length; i < n && output.length; i++) {
+    const a = clip[i], b = clip[(i + 1) % n];
+    const input = output;
+    output = [];
+    const inside = (p) => cross2(b.x - a.x, b.y - a.y, p.x - a.x, p.y - a.y) >= -1e-9;
+    for (let j = 0; j < input.length; j++) {
+      const cur = input[j];
+      const prev = input[(j + input.length - 1) % input.length];
+      const curIn = inside(cur), prevIn = inside(prev);
+      if (curIn) {
+        if (!prevIn) output.push(lineIntersection(prev, cur, a, b));
+        output.push(cur);
+      } else if (prevIn) {
+        output.push(lineIntersection(prev, cur, a, b));
+      }
+    }
+  }
+  return output;
+}
+
+function circlePolygon(cx, cy, r, steps = 24) {
+  const out = [];
+  for (let i = 0; i < steps; i++) {
+    const t = (Math.PI * 2 * i) / steps;
+    out.push({ x: cx + Math.cos(t) * r, y: cy + Math.sin(t) * r });
+  }
+  return out;
+}
+
+/* 两个星系（或刚好共线的点集）退化成一条线：给一条带圆头的胶囊范围 */
+function capsulePolygon(a, b, r) {
+  const dx = b.x - a.x, dy = b.y - a.y;
+  const len = Math.hypot(dx, dy);
+  if (!len) return circlePolygon(a.x, a.y, r);
+  const ang = Math.atan2(dy, dx);
+  const steps = 8;
+  const pts = [];
+  for (let i = 0; i <= steps; i++) {
+    const t = ang + Math.PI / 2 - (Math.PI * i) / steps;
+    pts.push({ x: b.x + Math.cos(t) * r, y: b.y + Math.sin(t) * r });
+  }
+  for (let i = 0; i <= steps; i++) {
+    const t = ang - Math.PI / 2 - (Math.PI * i) / steps;
+    pts.push({ x: a.x + Math.cos(t) * r, y: a.y + Math.sin(t) * r });
+  }
+  return ensureCCW(pts);
+}
+
+/* 同一势力的星系先按「连线」连通：
+   曼哈顿距离 > 100 且这条线穿过别的势力范围时，视为没有这条连线。 */
+function factionComponents(faction, factions) {
+  const n = faction.systems.length;
+  const parent = Array.from({ length: n }, (_, i) => i);
+  const find = (i) => (parent[i] === i ? i : (parent[i] = find(parent[i])));
+  const union = (i, j) => {
+    const a = find(i), b = find(j);
+    if (a !== b) parent[a] = b;
+  };
+
+  for (let i = 0; i < n; i++) {
+    for (let j = i + 1; j < n; j++) {
+      const a = faction.points[i], b = faction.points[j];
+      if (Math.abs(a.x - b.x) + Math.abs(a.y - b.y) > FACTION_LINK_MAX) {
+        let blocked = false;
+        for (const other of factions) {
+          if (other === faction) continue;
+          const otherPoly = other.hull ||
+            (other.points.length ? circlePolygon(other.points[0].x, other.points[0].y, FACTION_MIN_RADIUS) : null);
+          if (segmentIntersectsPolygon(a, b, otherPoly)) { blocked = true; break; }
+        }
+        if (blocked) continue;
+      }
+      union(i, j);
+    }
+  }
+
+  const groups = new Map();
+  for (let i = 0; i < n; i++) {
+    const root = find(i);
+    if (!groups.has(root)) groups.set(root, []);
+    groups.get(root).push(faction.points[i]);
+  }
+  return Array.from(groups.values());
+}
+
+function groupPolygon(points) {
+  if (!points.length) return null;
+  if (points.length >= 3) {
+    const hull = convexHull(points);
+    if (hull.length >= 3) return ensureCCW(hull);
+  }
+  if (points.length >= 2) {
+    let far = 0, farDist = -1;
+    for (let i = 1; i < points.length; i++) {
+      const d = Math.hypot(points[i].x - points[0].x, points[i].y - points[0].y);
+      if (d > farDist) { farDist = d; far = i; }
+    }
+    return capsulePolygon(points[0], points[far], FACTION_MIN_RADIUS);
+  }
+  return circlePolygon(points[0].x, points[0].y, FACTION_MIN_RADIUS);
+}
+
+function buildFactionTerritories() {
+  const byName = new Map();
+  for (const sys of STARMAP_DATA) {
+    const name = sys.faction || "未标注";
+    if (!byName.has(name)) {
+      byName.set(name, { name, color: factionColor(name), systems: [] });
+    }
+    byName.get(name).systems.push(sys);
+  }
+  const factions = Array.from(byName.values());
+  for (const f of factions) {
+    f.points = f.systems.map((s) => ({ x: Number(s.x), y: Number(s.y) }));
+    f.hull = f.points.length >= 3 ? convexHull(f.points) : null;
+    if (f.hull && f.hull.length < 3) f.hull = null;
+  }
+
+  const territories = [];
+  for (const f of factions) {
+    for (const group of factionComponents(f, factions)) {
+      const polygon = groupPolygon(group);
+      if (polygon && polygon.length >= 3) {
+        territories.push({ faction: f.name, color: f.color, polygon: ensureCCW(polygon) });
+      }
+    }
+  }
+
+  /* 不同势力的领地重叠 = 冲突：逐个求交，交给斜线层绘制 */
+  const conflicts = [];
+  for (let i = 0; i < territories.length; i++) {
+    for (let j = i + 1; j < territories.length; j++) {
+      const a = territories[i], b = territories[j];
+      if (a.faction === b.faction) continue;
+      const inter = clipPolygon(a.polygon, b.polygon);
+      if (inter.length >= 3 && Math.abs(polygonSignedArea(inter)) > 0.5) {
+        conflicts.push({
+          factions: [a.faction, b.faction],
+          colors: [a.color, b.color],
+          polygon: ensureCCW(inter)
+        });
+      }
+    }
+  }
+  return { territories, conflicts };
+}
+
+function mixWithWhite(hex, amount) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || ""));
+  if (!m) return hex || "#fff";
+  const n = parseInt(m[1], 16);
+  const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+  const mix = (v) => Math.round(v + (255 - v) * amount);
+  return `rgb(${mix(r)}, ${mix(g)}, ${mix(b)})`;
+}
+
+function territoryPath(poly) {
+  ctx.beginPath();
+  for (let i = 0; i < poly.length; i++) {
+    const p = worldToPixel(poly[i].x, poly[i].y);
+    if (i === 0) ctx.moveTo(p.px, p.py);
+    else ctx.lineTo(p.px, p.py);
+  }
+  ctx.closePath();
+}
+
+/* 冲突斜线：两势力代表色交替的 45°，像工程上的警告条纹 */
+function conflictPattern(colors) {
+  const size = 14;
+  const tile = document.createElement("canvas");
+  tile.width = size;
+  tile.height = size;
+  const g = tile.getContext("2d");
+  g.fillStyle = colors[0];
+  g.fillRect(0, 0, size, size);
+  g.strokeStyle = colors[1];
+  g.lineWidth = size / (2 * Math.SQRT2);
+  for (let x = -size; x <= size * 2; x += size) {
+    g.beginPath();
+    g.moveTo(x, 0);
+    g.lineTo(x + size, size);
+    g.stroke();
+  }
+  return ctx.createPattern(tile, "repeat");
+}
+
+function drawFactionTerritories() {
+  if (!factionTerritories) factionTerritories = buildFactionTerritories();
+  const { territories, conflicts } = factionTerritories;
+
+  for (const t of territories) {
+    territoryPath(t.polygon);
+    ctx.globalAlpha = 0.5;
+    ctx.fillStyle = t.color;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = mixWithWhite(t.color, 0.45);
+    ctx.stroke();
+  }
+
+  for (const c of conflicts) {
+    if (!c.pattern) c.pattern = conflictPattern(c.colors);
+    territoryPath(c.polygon);
+    ctx.fillStyle = c.pattern;
+    ctx.fill();
+  }
+}
+
 // ── 绘制星图（使用动画插值） ──
 function drawStarMap() {
   const { w, h } = getCanvasScale();
@@ -179,6 +501,9 @@ function drawStarMap() {
   const zoomNow = window.SSS_COORD ? window.SSS_COORD.zoom() : 1;
   const showLabels = zoomNow >= 0.15;
   ctx.clearRect(0, 0, w, h);
+
+  /* 领地画在星点之下：填充 50% + 不透明外框，冲突区再盖一层斜线 */
+  if (displayMode === "faction") drawFactionTerritories();
 
   for (const sys of STARMAP_DATA) {
     const s = animState[sys.id];
@@ -1157,6 +1482,69 @@ if (searchInput && searchList) {
   });
 }
 
+// ── 滤镜菜单（控制条最左边） ──
+const filterBtn = document.getElementById("filter-btn");
+const filterMenu = document.getElementById("filter-menu");
+const filterItems = filterMenu ? Array.from(filterMenu.querySelectorAll(".map-filter__item")) : [];
+
+function setDisplayMode(mode) {
+  displayMode = mode === "faction" ? "faction" : "none";
+  filterItems.forEach((item) => {
+    const on = item.dataset.mode === displayMode;
+    item.classList.toggle("is-active", on);
+    item.setAttribute("aria-checked", on ? "true" : "false");
+  });
+  if (filterBtn) filterBtn.classList.toggle("is-on", displayMode !== "none");
+  drawStarMap();
+}
+
+function openFilterMenu(open) {
+  if (!filterMenu || !filterBtn) return;
+  filterMenu.hidden = !open;
+  filterBtn.setAttribute("aria-expanded", open ? "true" : "false");
+  if (open) {
+    const active = filterItems.find((item) => item.getAttribute("aria-checked") === "true") || filterItems[0];
+    if (active) active.focus();
+  }
+}
+
+if (filterBtn && filterMenu) {
+  filterBtn.addEventListener("click", () => openFilterMenu(filterMenu.hidden));
+  filterBtn.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      openFilterMenu(true);
+    } else if (e.key === "Escape" && !filterMenu.hidden) {
+      e.preventDefault();
+      openFilterMenu(false);
+    }
+  });
+
+  filterItems.forEach((item, index) => {
+    item.addEventListener("click", () => {
+      setDisplayMode(item.dataset.mode);
+      openFilterMenu(false);
+      filterBtn.focus();
+    });
+    item.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        const step = e.key === "ArrowDown" ? 1 : -1;
+        filterItems[(index + step + filterItems.length) % filterItems.length].focus();
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        openFilterMenu(false);
+        filterBtn.focus();
+      }
+    });
+  });
+
+  /* 点到菜单以外就收起 */
+  document.addEventListener("pointerdown", (e) => {
+    if (!e.target.closest || !e.target.closest(".map-filter")) openFilterMenu(false);
+  });
+}
+
 // ── 启动 ──
 function init() {
   // 背景已在初始化时把视图复位到默认比例尺（既非最大也非最小）
@@ -1175,7 +1563,12 @@ function init() {
         const p = systemPixel(sys, size.w, size.h);
         return { id: sys.id, px: p.px, py: p.py };
       });
-    }
+    },
+    territories: function () {
+      if (!factionTerritories) factionTerritories = buildFactionTerritories();
+      return factionTerritories;
+    },
+    mode: function () { return displayMode; }
   };
 }
 

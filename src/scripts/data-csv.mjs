@@ -206,7 +206,7 @@ const COLUMNS = {
     'vessel/sizes.csv': ['name', 'en'],
     'vessel/vessels.csv': ['id', 'name', 'en', 'kind', 'size', 'iteration', 'damaged', 'damagedNote', 'intro', 'equipmentNote'],
     'vessel/equipment.csv': ['vessel', 'label', 'items'],
-    'starmap/systems.csv': ['id', 'name', 'nameEn', 'starCount', 'planets', 'starType', 'developmentLevel', 'x', 'y', 'description'],
+    'starmap/systems.csv': ['id', 'name', 'nameEn', 'starCount', 'planets', 'starType', 'developmentLevel', 'faction', 'x', 'y', 'description'],
 };
 
 const MEMBER_LISTS = ['roles', 'relatives', 'awards', 'research', 'feedback'];
@@ -438,6 +438,7 @@ function buildStarmap() {
             planets: looseNumber(r, 'planets'),
             starType: text(r, 'starType'),
             developmentLevel: text(r, 'developmentLevel'),
+            faction: required(r, 'faction'),
             description: text(r, 'description'),
             x: number(r, 'x'),
             y: number(r, 'y'),
