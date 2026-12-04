@@ -178,7 +178,10 @@ function systemPixel(sys, w, h) {
 // 外框不透明、内部 50% 填充；不同势力外壳重叠的部分画成交替斜线（冲突）。
 const FACTION_COLORS = {
   SSS: "#3A3072",
-  "U.N.E.": "#0057A0"
+  "U.N.E.": "#0057A0",
+  "HTL" : "#DAA520",
+  "N.E." : "#FF4500",
+  "OAF" : "#7FFF00"
 };
 const FACTION_FALLBACK_COLOR = "#6B7A99";   // 新势力还没配色时的中性灰
 const FACTION_LINK_MAX = 100;               // 曼哈顿距离阈值（小格）

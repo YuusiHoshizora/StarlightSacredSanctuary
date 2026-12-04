@@ -237,8 +237,8 @@ const STARMAP_DATA = [
     "developmentLevel": "完全",
     "faction": "U.N.E.",
     "description": "地球联合国的首都所在星系，人类的母星。地球联合国对该星系进行了充分而完全的开发，加上该星系的政治地位，让该星系成为了全宇宙最为繁华的星系，没有之一。尽管随着地球联合国的衰落，太阳的经济地位大不如前，但仍有许多传统的企业选择在太阳进行贸易。",
-    "x": 500,
-    "y": 500
+    "x": 481,
+    "y": 304
   },
   {
     "id": "wistar",
@@ -460,5 +460,44 @@ const STARMAP_DATA = [
     "description": "星光圣域的通信枢纽之一，在索拉克分支矩阵“阿斯特拉利斯”的辅助下，阿斯特拉利斯成为全宇宙知名的服务器集群地之一，同时也是星域网的主服务器所在星系。",
     "x": 2,
     "y": -1
+  },
+  {
+    "id": "fomalhaut",
+    "name": "北落师门",
+    "nameEn": "Fomalhaut",
+    "starCount": 1,
+    "planets": 0,
+    "starType": "A",
+    "developmentLevel": "完全",
+    "faction": "U.N.E.",
+    "description": "北落师门是地球联合国重要的学术星系之一。作为人类第一个划定的“学术星系”，北落师门成为地球联合国中除地球外学术氛围最多的星系。",
+    "x": 475,
+    "y": 151
+  },
+  {
+    "id": "ginvingland",
+    "name": "神赐之地",
+    "nameEn": "The Giving Land",
+    "starCount": 1,
+    "planets": 7,
+    "starType": "O",
+    "developmentLevel": "完全",
+    "faction": "OAF",
+    "description": "阿尔赫尼托追随者教团的首都所在星系。相较于文化或是星系，神赐之地更加注重宗教。大大小小的宗教设施遍布整个星系，",
+    "x": -103,
+    "y": 146
+  },
+  {
+    "id": "phezzan",
+    "name": "费沙",
+    "nameEn": "Phezzan",
+    "starCount": 2,
+    "planets": 6,
+    "starType": "K、K",
+    "developmentLevel": "休整阶段",
+    "faction": "HTL",
+    "description": "汉莎联盟的首都所在星系。",
+    "x": 126,
+    "y": 176
   }
 ];
