@@ -1100,15 +1100,6 @@ html.starmap-ui .starmap-panel-wrap{
     display: flex;
     align-items: center;
 }
-.starmap-os-page .map-filter__btn{
-    width: auto;
-    min-width: 0;
-    padding: 0 12px;
-    font-family: var(--os-mono);
-    font-size: 12px;
-    letter-spacing: 2px;
-    white-space: nowrap;
-}
 .starmap-os-page .map-filter__btn.is-on{
     color: var(--accent);
     border-color: rgba(var(--accent-rgb), 0.7);
@@ -1297,13 +1288,6 @@ html.starmap-ui .starmap-panel-wrap{
     width: 120px;
     height: 40px;
   }
-  /* 手机上的控件更高：滤镜按钮保留文字，但不占满一个图标按钮的宽度 */
-  .starmap-os-page .map-filter__btn {
-    width: auto;
-    padding: 0 8px;
-    font-size: 12px;
-    letter-spacing: 1px;
-  }
   .starmap-os-page .map-search__list {
     max-width: min(78vw, 300px);
   }
@@ -1326,11 +1310,6 @@ html.starmap-ui .starmap-panel-wrap{
     font-size: 12px;
     background-position: 6px center;
     background-size: 13px 13px;
-  }
-  .starmap-os-page .map-filter__btn {
-    padding: 0 6px;
-    font-size: 11px;
-    letter-spacing: 0;
   }
 }
 

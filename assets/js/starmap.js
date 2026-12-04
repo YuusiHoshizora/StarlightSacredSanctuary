@@ -432,6 +432,21 @@ function buildFactionTerritories() {
   return { territories, conflicts };
 }
 
+function hexToRgb(hex) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || ""));
+  if (!m) return [255, 255, 255];
+  const n = parseInt(m[1], 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+function mixRgb(rgb, target, amount) {
+  return [
+    Math.round(rgb[0] + (target[0] - rgb[0]) * amount),
+    Math.round(rgb[1] + (target[1] - rgb[1]) * amount),
+    Math.round(rgb[2] + (target[2] - rgb[2]) * amount)
+  ];
+}
+
 function mixWithWhite(hex, amount) {
   const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || ""));
   if (!m) return hex || "#fff";
@@ -509,10 +524,13 @@ function drawStarMap() {
     const s = animState[sys.id];
     const { px, py } = systemPixel(sys, w, h);
     const isActive = (selectedId === sys.id || hoveredId === sys.id);
+    /* 「势力范围」滤镜下，星点 / 光晕 / 名称都用所属势力的代表色（提亮一档保证可读） */
+    const factionRgb = displayMode === "faction" ? hexToRgb(factionColor(sys.faction)) : null;
 
     // ── 光晕 ──
     const glowRadius = 18;
-    const glowColor = `rgba(${Math.round(s.glowR)},${Math.round(s.glowG)},${Math.round(s.glowB)},${s.glowAlpha})`;
+    const glowRgb = factionRgb ? mixRgb(factionRgb, [255, 255, 255], 0.15) : [s.glowR, s.glowG, s.glowB];
+    const glowColor = `rgba(${Math.round(glowRgb[0])},${Math.round(glowRgb[1])},${Math.round(glowRgb[2])},${s.glowAlpha})`;
     const gradient = ctx.createRadialGradient(px, py, 0, px, py, glowRadius);
     gradient.addColorStop(0, glowColor);
     gradient.addColorStop(1, "rgba(255,255,255,0)");
@@ -522,30 +540,43 @@ function drawStarMap() {
     ctx.fill();
 
     // ── 星点 ──
-    // 颜色固定：默认近白 #F2F6FF (242,246,255) / 激活奶油金 #FFE8BE (255,232,190)
-    const dotR = isActive ? 255 : 242;
-    const dotG = isActive ? 232 : 246;
-    const dotB = isActive ? 190 : 255;
+    // 常规：默认近白 #F2F6FF (242,246,255) / 激活奶油金 #FFE8BE (255,232,190)
+    // 势力范围：势力色的提亮版 —— 默认 / 悬停 / 选中依次更亮
+    let dotR, dotG, dotB;
+    if (factionRgb) {
+      const lift = selectedId === sys.id ? 0.75 : hoveredId === sys.id ? 0.58 : 0.38;
+      [dotR, dotG, dotB] = mixRgb(factionRgb, [255, 255, 255], lift);
+    } else {
+      dotR = isActive ? 255 : 242;
+      dotG = isActive ? 232 : 246;
+      dotB = isActive ? 190 : 255;
+    }
     // 透明度由 dotBrightness 控制，0→全透明，1→不透明
     ctx.beginPath();
     ctx.arc(px, py, 4, 0, Math.PI * 2);
     ctx.fillStyle = `rgba(${dotR},${dotG},${dotB},${s.dotBrightness})`;
     ctx.fill();
 
-    // ── 选中时外圈（颜色为 #FFD696） ──
+    // ── 选中时外圈（常规为 #FFD696；势力范围用同势力色的浅色） ──
     if (selectedId === sys.id) {
+      const ringRgb = factionRgb ? mixRgb(factionRgb, [255, 255, 255], 0.62) : [255, 214, 150];
       ctx.beginPath();
       ctx.arc(px, py, 8, 0, Math.PI * 2);
-      ctx.strokeStyle = `rgba(255, 214, 150,${s.glowAlpha * 1.2})`;
+      ctx.strokeStyle = `rgba(${ringRgb[0]}, ${ringRgb[1]}, ${ringRgb[2]},${s.glowAlpha * 1.2})`;
       ctx.lineWidth = 1.5;
       ctx.stroke();
     }
 
     // ── 名称标签 ──
     // 颜色同样固定，透明度用 nameBrightness 过渡
-    const nR = isActive ? 255 : 206;
-    const nG = isActive ? 230 : 220;
-    const nB = isActive ? 180 : 255;
+    let nR, nG, nB;
+    if (factionRgb) {
+      [nR, nG, nB] = mixRgb(factionRgb, [255, 255, 255], 0.62);
+    } else {
+      nR = isActive ? 255 : 206;
+      nG = isActive ? 230 : 220;
+      nB = isActive ? 180 : 255;
+    }
     if (showLabels) {
       ctx.fillStyle = `rgba(${nR},${nG},${nB},${s.nameBrightness})`;
       /* 星名用更纱黑体（全站正文字面）；带上回退族，字体还没就位时也不至于是别的字体 */

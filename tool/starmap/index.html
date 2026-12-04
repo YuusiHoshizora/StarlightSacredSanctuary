@@ -157,7 +157,12 @@
                     <!-- 滤镜：控制条最左边的下拉菜单；“无”是每次进入的默认状态 -->
                     <div class="map-filter" id="map-filter">
                         <button type="button" id="filter-btn" class="map-zoom__btn map-filter__btn"
-                                aria-haspopup="true" aria-expanded="false" aria-controls="filter-menu">滤镜</button>
+                                aria-haspopup="true" aria-expanded="false" aria-controls="filter-menu"
+                                aria-label="滤镜" title="滤镜">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M4 5h16l-6 7.5V18l-4 2v-7.5L4 5z"/>
+                            </svg>
+                        </button>
                         <div class="map-filter__menu" id="filter-menu" role="menu" aria-label="滤镜" hidden>
                             <button type="button" class="map-filter__item is-active" role="menuitemradio"
                                     aria-checked="true" data-mode="none">无</button>
