@@ -830,6 +830,8 @@ html.starmap-ui .starmap-panel-wrap{
     --sm-deep: #061242;             /* 页面最深处（与天空底部同色） */
     --sm-veil: rgba(6, 18, 66, 0.92);
     --sm-veil-solid: rgba(6, 18, 66, 0.96);
+    --offline: #FF6B7E;              /* 读数灯 / “Offline Mode”共用的异常色 */
+    --offline-rgb: 255, 107, 126;
 
     --ctl-bg: rgba(214, 226, 255, 0.05);
     --ctl-bg-focus: rgba(var(--accent-rgb), 0.08);
@@ -937,7 +939,7 @@ html.starmap-ui .starmap-panel-wrap{
     font-size: 13px;
     letter-spacing: 2px;
     color: var(--fg-3);
-    transition: color 0.3s ease;
+    transition: color 0.3s ease, text-shadow 0.3s ease;
 }
 .starmap-os-page .map-readout__mode i{
     width: 5px;
@@ -946,12 +948,15 @@ html.starmap-ui .starmap-panel-wrap{
     background: rgba(255, 255, 255, 0.55);
     animation: os-connecting 1.2s ease-in-out infinite;
 }
+/* Offline 是设定里的“异常”：文字用灯的颜色，并加一层和灯同款的光晕，
+   避免 13px 细字看起来比灯暗一截 */
 .starmap-os-page .map-readout__mode.is-offline{
-    color: #FF6B7E;
+    color: var(--offline);
+    text-shadow: 0 0 10px rgba(var(--offline-rgb), 0.85), 0 0 2px rgba(var(--offline-rgb), 0.95);
 }
 .starmap-os-page .map-readout__mode.is-offline i{
-    background: #FF6B7E;
-    box-shadow: 0 0 7px rgba(255, 107, 126, 0.85);
+    background: var(--offline);
+    box-shadow: 0 0 7px rgba(var(--offline-rgb), 0.85);
     animation: none;
 }
 @keyframes os-connecting{
