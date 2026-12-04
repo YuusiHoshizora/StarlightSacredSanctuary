@@ -1615,7 +1615,8 @@ if (searchInput && searchList) {
 // ── 滤镜面板（控制条最左边） ──
 const filterBtn = document.getElementById("filter-btn");
 const filterPanel = document.getElementById("filter-panel");
-const filterClose = document.getElementById("filter-panel-close");
+const filterSheet = document.getElementById("filter-panel-sheet");
+const filterToggle = document.getElementById("filter-panel-toggle");
 const filterList = filterPanel ? filterPanel.querySelector(".filter-panel__list") : null;
 let filterItems = [];
 
@@ -1641,8 +1642,8 @@ function renderFilterItems() {
     item.appendChild(name);
     item.appendChild(en);
     item.addEventListener("click", () => {
+      /* 只切换滤镜，不收起面板：面板只能由左下按钮或边缘箭头关闭 */
       setDisplayMode(filter.id);
-      openFilterPanel(false);
     });
     filterList.appendChild(item);
     return item;
@@ -1677,37 +1678,27 @@ function setDisplayMode(mode) {
 }
 
 function openFilterPanel(open) {
-  if (!filterPanel || !filterBtn) return;
+  if (!filterPanel) return;
   filterPanel.classList.toggle("is-open", open);
   document.body.classList.toggle("filter-panel-open", open);
-  filterPanel.setAttribute("aria-hidden", open ? "false" : "true");
-  filterBtn.setAttribute("aria-expanded", open ? "true" : "false");
+  if (filterSheet) filterSheet.setAttribute("aria-hidden", open ? "false" : "true");
+  if (filterBtn) filterBtn.setAttribute("aria-expanded", open ? "true" : "false");
+  if (filterToggle) {
+    filterToggle.setAttribute("aria-expanded", open ? "true" : "false");
+    filterToggle.setAttribute("aria-label", open ? "收起滤镜" : "展开滤镜");
+  }
   if (open) {
     const active = filterItems.find((item) => item.getAttribute("aria-pressed") === "true") || filterItems[0];
     if (active) active.focus();
-  } else if (document.activeElement && filterPanel.contains(document.activeElement)) {
-    filterBtn.focus();
   }
 }
 
 if (filterBtn && filterPanel) {
   renderFilterItems();
-  filterBtn.addEventListener("click", () => openFilterPanel(!filterPanel.classList.contains("is-open")));
-  if (filterClose) filterClose.addEventListener("click", () => openFilterPanel(false));
-
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && filterPanel.classList.contains("is-open")) {
-      e.preventDefault();
-      openFilterPanel(false);
-    }
-  });
-
-  /* 点到面板 / 滤镜按钮以外就收起（按钮自己负责开关，避免 pointerdown 先关再开） */
-  document.addEventListener("pointerdown", (e) => {
-    if (!filterPanel.classList.contains("is-open")) return;
-    if (e.target.closest && (e.target.closest("#filter-panel") || e.target.closest("#filter-btn"))) return;
-    openFilterPanel(false);
-  });
+  const toggleFilterPanel = () => openFilterPanel(!filterPanel.classList.contains("is-open"));
+  filterBtn.addEventListener("click", toggleFilterPanel);
+  if (filterToggle) filterToggle.addEventListener("click", toggleFilterPanel);
+  /* 只有上面两个按钮能开合；点面板内、选滤镜、按 Esc 都不会收起 */
 }
 
 // ── 启动 ──

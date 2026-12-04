@@ -228,20 +228,20 @@
 
     </main>
 
-    <!-- 滤镜面板：桌面贴右侧、约占 2/3 屏高；窄屏从顶部滑下（信息栏在底部） -->
-    <div class="filter-panel" id="filter-panel" role="dialog" aria-modal="false"
-         aria-labelledby="filter-panel-title" aria-hidden="true">
-        <div class="filter-panel__head">
-            <span class="filter-panel__eyebrow">FILTER</span>
-            <button type="button" class="filter-panel__close" id="filter-panel-close"
-                    aria-label="关闭滤镜" title="关闭滤镜">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M6 6l12 12M18 6L6 18"/>
-                </svg>
-            </button>
+    <!-- 滤镜面板：桌面贴左侧、约占 2/3 屏高；窄屏从顶部滑下（信息栏在底部）。
+         初始收起；只有左下滤镜按钮或面板边缘的箭头能开合。 -->
+    <div class="filter-panel" id="filter-panel" role="dialog" aria-labelledby="filter-panel-title">
+        <div class="filter-panel__sheet" id="filter-panel-sheet" aria-hidden="true">
+            <div class="filter-panel__head">
+                <span class="filter-panel__eyebrow">FILTER</span>
+            </div>
+            <h2 class="filter-panel__title" id="filter-panel-title">滤镜</h2>
+            <div class="filter-panel__list" id="filter-panel-list" role="group" aria-label="滤镜选项"></div>
         </div>
-        <h2 class="filter-panel__title" id="filter-panel-title">滤镜</h2>
-        <div class="filter-panel__list" id="filter-panel-list" role="group" aria-label="滤镜选项"></div>
+        <button type="button" class="filter-panel__toggle" id="filter-panel-toggle"
+                aria-controls="filter-panel" aria-expanded="false" aria-label="展开滤镜">
+            <span class="filter-panel__toggle-arrow" aria-hidden="true"></span>
+        </button>
     </div>
 
     <!-- 星图页刻意不放页脚：整屏地图要沉浸感。授权声明见其它页面与「关于」页。 -->

@@ -1139,44 +1139,81 @@ body.starmap-os-page.filter-faction .starmap-layout::after{ opacity: 0.28; }
     background: rgba(var(--accent-rgb), 0.08);
 }
 
-/* 滤镜面板：桌面贴左侧、约 2/3 屏高；窄屏在顶部滑下（信息栏在底部）。
-   外观与动画照信息栏一套：同样的深底 / 发丝线 / 滑入曲线，方向镜像到左边。 */
+/* 滤镜面板：桌面贴左侧、宽 320px、约 2/3 屏高；窄屏在顶部滑下。
+   外层只负责滑动（把手跟着一起动），内层 sheet 负责底色 / 内容与淡入；
+   动画曲线与右侧信息栏同一套。初始收起，只有左下滤镜按钮或边缘箭头能开合。 */
 .starmap-os-page .filter-panel{
     position: fixed;
     top: 50%;
     left: 0;
-    right: auto;
     z-index: 9000;
-    width: 400px;
+    width: 320px;
     max-width: 100%;
     height: 66vh;
+    pointer-events: none;
+    transform: translate(-100%, -50%);
+    transition: transform 0.55s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+.starmap-os-page .filter-panel.is-open{
+    transform: translate(0, -50%);
+}
+.starmap-os-page .filter-panel__sheet{
+    width: 100%;
+    height: 100%;
     display: flex;
     flex-direction: column;
     gap: 10px;
-    padding: 34px 32px;
+    padding: 34px 24px;
     background: var(--sm-veil);
     border-right: 1px solid var(--line-1);
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
-    transform: translate(-100%, -50%);
-    transition: transform 0.55s cubic-bezier(0.22, 0.61, 0.36, 1),
-                opacity 0.5s ease,
+    transition: opacity 0.5s ease,
                 background-color 0.45s ease,
                 border-color 0.45s ease,
                 visibility 0s 0.55s;
 }
-.starmap-os-page .filter-panel.is-open{
+.starmap-os-page .filter-panel.is-open .filter-panel__sheet{
     opacity: 1;
     visibility: visible;
     pointer-events: auto;
-    transform: translate(0, -50%);
-    transition: transform 0.55s cubic-bezier(0.22, 0.61, 0.36, 1),
-                opacity 0.5s ease,
+    transition: opacity 0.5s ease,
                 background-color 0.45s ease,
                 border-color 0.45s ease,
                 visibility 0s;
 }
+/* 面板边缘的把手：样式与右侧信息栏的箭头一致；
+   收起时贴在屏幕左缘，展开后贴在面板右缘 */
+.starmap-os-page .filter-panel__toggle{
+    position: absolute;
+    top: 50%;
+    right: -34px;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 56px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--fg-3);
+    font-family: var(--os-mono);
+    font-size: 30px;
+    line-height: 1;
+    pointer-events: auto;
+    --cursor-kind: pointer; cursor: var(--cur-pointer);
+    transform: translateY(-50%);
+    transition: color 0.2s ease;
+}
+.starmap-os-page .filter-panel__toggle:hover,
+.starmap-os-page .filter-panel__toggle:focus-visible{
+    color: var(--accent);
+    outline: none;
+}
+.starmap-os-page .filter-panel__toggle-arrow::before{ content: "›"; }
+.starmap-os-page .filter-panel.is-open .filter-panel__toggle-arrow::before{ content: "‹"; }
 .starmap-os-page .filter-panel__head{
     display: flex;
     align-items: center;
@@ -1188,35 +1225,6 @@ body.starmap-os-page.filter-faction .starmap-layout::after{ opacity: 0.28; }
     letter-spacing: 3px;
     color: rgba(var(--accent-rgb), 0.55);
     transition: color 0.45s ease;
-}
-.starmap-os-page .filter-panel__close{
-    width: 34px;
-    height: 34px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0;
-    border: 1px solid var(--ctl-border);
-    border-radius: 0;
-    background: var(--ctl-bg);
-    color: var(--ctl-fg);
-    --cursor-kind: pointer; cursor: var(--cur-pointer);
-    transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
-}
-.starmap-os-page .filter-panel__close:hover,
-.starmap-os-page .filter-panel__close:focus-visible{
-    color: var(--accent);
-    border-color: rgba(var(--accent-rgb), 0.55);
-    outline: none;
-}
-.starmap-os-page .filter-panel__close svg{
-    width: 16px;
-    height: 16px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.6;
-    stroke-linecap: round;
-    stroke-linejoin: round;
 }
 .starmap-os-page .filter-panel__title{
     margin: 0;
@@ -1256,8 +1264,8 @@ body.starmap-os-page.filter-faction .starmap-layout::after{ opacity: 0.28; }
 }
 .starmap-os-page .filter-panel__name{
     font-family: var(--font-sans);
-    font-size: 17px;
-    letter-spacing: 3px;
+    font-size: var(--fs-body);
+    letter-spacing: 2px;
     color: var(--fg-2);
     transition: color 0.3s ease;
 }
@@ -1408,16 +1416,36 @@ body.starmap-os-page.filter-faction .starmap-layout::after{ opacity: 0.28; }
     width: auto;
     max-width: none;
     height: 66vh;
-    padding: 16px;
-    background: var(--sm-veil);
+    pointer-events: none;
     transform: translateY(-100%);
+  }
+  .starmap-os-page .filter-panel.is-open {
+    transform: translateY(0);
+  }
+  .starmap-os-page .filter-panel__sheet {
+    padding: 16px;
     border-right: 0;
     border-bottom: 1px solid var(--line-1);
     border-radius: 0 0 16px 16px;
     box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
   }
-  .starmap-os-page .filter-panel.is-open {
-    transform: translateY(0);
+  .starmap-os-page .filter-panel__toggle {
+    top: auto;
+    bottom: -34px;
+    left: auto;
+    right: 16px;
+    width: 64px;
+    height: 34px;
+    font-size: 20px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-top: 0;
+    border-radius: 0 0 10px 10px;
+    background: var(--sm-veil-solid);
+    transform: none;
+  }
+  .starmap-os-page .filter-panel__toggle-arrow {
+    display: inline-block;
+    transform: rotate(90deg);
   }
   /* 顶部面板和底部信息栏有少量重叠：打开时把信息栏压暗 */
   body.starmap-os-page.filter-panel-open .starmap-panel-wrap {
