@@ -613,15 +613,16 @@ function drawStarMap() {
     const s = animState[sys.id];
     const { px, py } = systemPixel(sys, w, h);
     const isActive = (selectedId === sys.id || hoveredId === sys.id);
-    /* 势力范围滤镜的强度由 factionMix 缓动：星点 / 光晕 / 外圈在常规色和势力色
-       之间插值；名称标签不参与（选中星系的字保持常规奶油色）。 */
+    /* 势力范围滤镜的强度由 factionMix 缓动：未选中的星点 / 光晕 / 外圈在常规色和势力色
+       之间插值；悬停 / 选中的高亮保持常规奶油色，和不变的名称颜色保持一致。 */
     const factionRgb = hexToRgb(factionColor(sys.faction));
+    const factionWeight = isActive ? 0 : factionMix;
 
     // ── 光晕 ──
     const glowRadius = 18;
     const normalGlow = [s.glowR, s.glowG, s.glowB];
     const factionGlow = mixRgb(factionRgb, [255, 255, 255], 0.15);
-    const glowRgb = mixRgb(normalGlow, factionGlow, factionMix);
+    const glowRgb = mixRgb(normalGlow, factionGlow, factionWeight);
     const glowColor = `rgba(${Math.round(glowRgb[0])},${Math.round(glowRgb[1])},${Math.round(glowRgb[2])},${s.glowAlpha})`;
     const gradient = ctx.createRadialGradient(px, py, 0, px, py, glowRadius);
     gradient.addColorStop(0, glowColor);
@@ -636,7 +637,7 @@ function drawStarMap() {
     const lift = selectedId === sys.id ? 0.75 : hoveredId === sys.id ? 0.58 : 0.38;
     const normalDot = isActive ? [255, 232, 190] : [242, 246, 255];
     const factionDot = mixRgb(factionRgb, [255, 255, 255], lift);
-    const dot = mixRgb(normalDot, factionDot, factionMix);
+    const dot = mixRgb(normalDot, factionDot, factionWeight);
     // 透明度由 dotBrightness 控制，0→全透明，1→不透明
     ctx.beginPath();
     ctx.arc(px, py, 4, 0, Math.PI * 2);
@@ -647,7 +648,7 @@ function drawStarMap() {
     if (selectedId === sys.id) {
       const normalRing = [255, 214, 150];
       const factionRing = mixRgb(factionRgb, [255, 255, 255], 0.62);
-      const ringRgb = mixRgb(normalRing, factionRing, factionMix);
+      const ringRgb = mixRgb(normalRing, factionRing, factionWeight);
       ctx.beginPath();
       ctx.arc(px, py, 8, 0, Math.PI * 2);
       ctx.strokeStyle = `rgba(${ringRgb[0]}, ${ringRgb[1]}, ${ringRgb[2]},${s.glowAlpha * 1.2})`;
