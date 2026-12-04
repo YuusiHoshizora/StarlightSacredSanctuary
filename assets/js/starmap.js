@@ -186,6 +186,91 @@ const FACTION_MIN_RADIUS = 4;               // 单星系 / 两星系势力的最
 
 let displayMode = "none";                   // "none" | "faction"
 let factionTerritories = null;              // 世界坐标下算好的领地 / 冲突，首次绘制时构建
+let factionMix = 0;                         // 0 = 常规色，1 = 势力范围色（切换时缓动）
+let factionTweenRaf = 0;
+let normalSky = null;                       // 常规背景色快照（从背景引擎读，切回来时用）
+let skySwapTimer = 0;
+
+/* 势力范围滤镜下的背景：参考图 2 的深蓝黑星野（#0D1D46 → #000B29） */
+const FILTER_SKY = {
+  SKY_TOP: "#0D1D46",
+  SKY_MID: "#051333",
+  SKY_BOTTOM: "#000B29",
+  SKY_GLOW: {
+    x: 0.5,
+    y: 0.42,
+    r: 0.8,
+    mid: 0.62,
+    inner: "rgba(36, 56, 128, 0.22)",
+    outer: "rgba(0, 11, 41, 0)"
+  },
+  COORD_MINOR: "rgba(150, 178, 255, 0.05)",
+  COORD_MEDIUM_C: "rgba(160, 188, 255, 0.09)",
+  COORD_MAJOR_C: "rgba(178, 200, 255, 0.15)",
+  COORD_AXIS: "rgba(185, 204, 255, 0.22)"
+};
+
+/* 背景画布换色：先淡出（.hex-bg 的 CSS transition），换 CFG 色再重画，然后淡入。
+   和星图自己的 tween 分开：星点 / 领地由 factionMix 缓动。 */
+function applySkyPalette(filterMode) {
+  const hex = document.querySelector(".hex-bg");
+  const engine = window.SSSHex;
+  if (!hex || !engine || !engine.cfg) return;   // 背景没起来：只切 CSS 色板
+  if (!normalSky) {
+    const c = engine.cfg;
+    normalSky = {
+      SKY_TOP: c.SKY_TOP, SKY_MID: c.SKY_MID, SKY_BOTTOM: c.SKY_BOTTOM,
+      SKY_GLOW: c.SKY_GLOW,
+      COORD_MINOR: c.COORD_MINOR, COORD_MEDIUM_C: c.COORD_MEDIUM_C,
+      COORD_MAJOR_C: c.COORD_MAJOR_C, COORD_AXIS: c.COORD_AXIS
+    };
+  }
+  if (skySwapTimer) { clearTimeout(skySwapTimer); skySwapTimer = 0; }
+  hex.style.opacity = "0";
+  skySwapTimer = window.setTimeout(function () {
+    const c = engine.cfg;
+    const src = filterMode ? FILTER_SKY : normalSky;
+    c.SKY_TOP = src.SKY_TOP;
+    c.SKY_MID = src.SKY_MID;
+    c.SKY_BOTTOM = src.SKY_BOTTOM;
+    c.SKY_GLOW = src.SKY_GLOW;
+    c.COORD_MINOR = src.COORD_MINOR;
+    c.COORD_MEDIUM_C = src.COORD_MEDIUM_C;
+    c.COORD_MAJOR_C = src.COORD_MAJOR_C;
+    c.COORD_AXIS = src.COORD_AXIS;
+    engine.redraw();
+    hex.style.opacity = "1";
+    skySwapTimer = 0;
+  }, 240);
+}
+
+/* 势力范围强度缓动：星点 / 光晕 / 外圈 / 领地透明度都按 factionMix 插值 */
+function tweenFaction(targetOn) {
+  const to = targetOn ? 1 : 0;
+  if (factionTweenRaf) { cancelAnimationFrame(factionTweenRaf); factionTweenRaf = 0; }
+  const from = factionMix;
+  if (Math.abs(to - from) < 0.001) {
+    factionMix = to;
+    drawStarMap();
+    return;
+  }
+  const start = performance.now();
+  const duration = 420;
+  const step = function (now) {
+    const t = Math.min(1, (now - start) / duration);
+    const e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+    factionMix = from + (to - from) * e;
+    drawStarMap();
+    if (t < 1) {
+      factionTweenRaf = requestAnimationFrame(step);
+    } else {
+      factionMix = to;
+      factionTweenRaf = 0;
+      drawStarMap();
+    }
+  };
+  factionTweenRaf = requestAnimationFrame(step);
+}
 
 function factionColor(name) {
   return FACTION_COLORS[name] || FACTION_FALLBACK_COLOR;
@@ -492,20 +577,23 @@ function drawFactionTerritories() {
 
   for (const t of territories) {
     territoryPath(t.polygon);
-    ctx.globalAlpha = 0.5;
+    ctx.globalAlpha = 0.5 * factionMix;
     ctx.fillStyle = t.color;
     ctx.fill();
-    ctx.globalAlpha = 1;
+    ctx.globalAlpha = factionMix;
     ctx.lineWidth = 1.5;
     ctx.strokeStyle = mixWithWhite(t.color, 0.45);
     ctx.stroke();
+    ctx.globalAlpha = 1;
   }
 
   for (const c of conflicts) {
     if (!c.pattern) c.pattern = conflictPattern(c.colors);
     territoryPath(c.polygon);
+    ctx.globalAlpha = factionMix;
     ctx.fillStyle = c.pattern;
     ctx.fill();
+    ctx.globalAlpha = 1;
   }
 }
 
@@ -517,19 +605,23 @@ function drawStarMap() {
   const showLabels = zoomNow >= 0.15;
   ctx.clearRect(0, 0, w, h);
 
-  /* 领地画在星点之下：填充 50% + 不透明外框，冲突区再盖一层斜线 */
-  if (displayMode === "faction") drawFactionTerritories();
+  /* 领地画在星点之下：填充 50% + 不透明外框，冲突区再盖一层斜线。
+     透明度跟 factionMix 一起缓动，切换滤镜时不会硬闪。 */
+  if (factionMix > 0.001) drawFactionTerritories();
 
   for (const sys of STARMAP_DATA) {
     const s = animState[sys.id];
     const { px, py } = systemPixel(sys, w, h);
     const isActive = (selectedId === sys.id || hoveredId === sys.id);
-    /* 「势力范围」滤镜下，星点 / 光晕 / 名称都用所属势力的代表色（提亮一档保证可读） */
-    const factionRgb = displayMode === "faction" ? hexToRgb(factionColor(sys.faction)) : null;
+    /* 势力范围滤镜的强度由 factionMix 缓动：星点 / 光晕 / 外圈在常规色和势力色
+       之间插值；名称标签不参与（选中星系的字保持常规奶油色）。 */
+    const factionRgb = hexToRgb(factionColor(sys.faction));
 
     // ── 光晕 ──
     const glowRadius = 18;
-    const glowRgb = factionRgb ? mixRgb(factionRgb, [255, 255, 255], 0.15) : [s.glowR, s.glowG, s.glowB];
+    const normalGlow = [s.glowR, s.glowG, s.glowB];
+    const factionGlow = mixRgb(factionRgb, [255, 255, 255], 0.15);
+    const glowRgb = mixRgb(normalGlow, factionGlow, factionMix);
     const glowColor = `rgba(${Math.round(glowRgb[0])},${Math.round(glowRgb[1])},${Math.round(glowRgb[2])},${s.glowAlpha})`;
     const gradient = ctx.createRadialGradient(px, py, 0, px, py, glowRadius);
     gradient.addColorStop(0, glowColor);
@@ -540,26 +632,22 @@ function drawStarMap() {
     ctx.fill();
 
     // ── 星点 ──
-    // 常规：默认近白 #F2F6FF (242,246,255) / 激活奶油金 #FFE8BE (255,232,190)
-    // 势力范围：势力色的提亮版 —— 默认 / 悬停 / 选中依次更亮
-    let dotR, dotG, dotB;
-    if (factionRgb) {
-      const lift = selectedId === sys.id ? 0.75 : hoveredId === sys.id ? 0.58 : 0.38;
-      [dotR, dotG, dotB] = mixRgb(factionRgb, [255, 255, 255], lift);
-    } else {
-      dotR = isActive ? 255 : 242;
-      dotG = isActive ? 232 : 246;
-      dotB = isActive ? 190 : 255;
-    }
+    // 常规：默认近白 #F2F6FF / 激活奶油金 #FFE8BE；势力范围：势力色的提亮版
+    const lift = selectedId === sys.id ? 0.75 : hoveredId === sys.id ? 0.58 : 0.38;
+    const normalDot = isActive ? [255, 232, 190] : [242, 246, 255];
+    const factionDot = mixRgb(factionRgb, [255, 255, 255], lift);
+    const dot = mixRgb(normalDot, factionDot, factionMix);
     // 透明度由 dotBrightness 控制，0→全透明，1→不透明
     ctx.beginPath();
     ctx.arc(px, py, 4, 0, Math.PI * 2);
-    ctx.fillStyle = `rgba(${dotR},${dotG},${dotB},${s.dotBrightness})`;
+    ctx.fillStyle = `rgba(${dot[0]},${dot[1]},${dot[2]},${s.dotBrightness})`;
     ctx.fill();
 
     // ── 选中时外圈（常规为 #FFD696；势力范围用同势力色的浅色） ──
     if (selectedId === sys.id) {
-      const ringRgb = factionRgb ? mixRgb(factionRgb, [255, 255, 255], 0.62) : [255, 214, 150];
+      const normalRing = [255, 214, 150];
+      const factionRing = mixRgb(factionRgb, [255, 255, 255], 0.62);
+      const ringRgb = mixRgb(normalRing, factionRing, factionMix);
       ctx.beginPath();
       ctx.arc(px, py, 8, 0, Math.PI * 2);
       ctx.strokeStyle = `rgba(${ringRgb[0]}, ${ringRgb[1]}, ${ringRgb[2]},${s.glowAlpha * 1.2})`;
@@ -568,15 +656,10 @@ function drawStarMap() {
     }
 
     // ── 名称标签 ──
-    // 颜色同样固定，透明度用 nameBrightness 过渡
-    let nR, nG, nB;
-    if (factionRgb) {
-      [nR, nG, nB] = mixRgb(factionRgb, [255, 255, 255], 0.62);
-    } else {
-      nR = isActive ? 255 : 206;
-      nG = isActive ? 230 : 220;
-      nB = isActive ? 180 : 255;
-    }
+    // 名称不跟着势力色变（选中星系的字保持常规奶油色）
+    const nR = isActive ? 255 : 206;
+    const nG = isActive ? 230 : 220;
+    const nB = isActive ? 180 : 255;
     if (showLabels) {
       ctx.fillStyle = `rgba(${nR},${nG},${nB},${s.nameBrightness})`;
       /* 星名用更纱黑体（全站正文字面）；带上回退族，字体还没就位时也不至于是别的字体 */
@@ -1513,66 +1596,68 @@ if (searchInput && searchList) {
   });
 }
 
-// ── 滤镜菜单（控制条最左边） ──
+// ── 滤镜面板（控制条最左边） ──
 const filterBtn = document.getElementById("filter-btn");
-const filterMenu = document.getElementById("filter-menu");
-const filterItems = filterMenu ? Array.from(filterMenu.querySelectorAll(".map-filter__item")) : [];
+const filterPanel = document.getElementById("filter-panel");
+const filterClose = document.getElementById("filter-panel-close");
+const filterItems = filterPanel ? Array.from(filterPanel.querySelectorAll(".filter-panel__item")) : [];
 
 function setDisplayMode(mode) {
-  displayMode = mode === "faction" ? "faction" : "none";
+  const next = mode === "faction" ? "faction" : "none";
+  if (next === displayMode) return;
+  displayMode = next;
+  const factionOn = next === "faction";
+
+  /* CSS 色板立即切换（依赖它的属性各自带 transition）；背景画布与星点另外缓动 */
+  document.body.classList.toggle("filter-faction", factionOn);
+  if (filterBtn) filterBtn.classList.toggle("is-on", factionOn);
   filterItems.forEach((item) => {
-    const on = item.dataset.mode === displayMode;
+    const on = item.dataset.mode === next;
     item.classList.toggle("is-active", on);
-    item.setAttribute("aria-checked", on ? "true" : "false");
+    item.setAttribute("aria-pressed", on ? "true" : "false");
   });
-  if (filterBtn) filterBtn.classList.toggle("is-on", displayMode !== "none");
-  drawStarMap();
+
+  applySkyPalette(factionOn);   // 背景：淡出 → 换色 → 淡入
+  tweenFaction(factionOn);      // 星点 / 领地：420ms 缓动
 }
 
-function openFilterMenu(open) {
-  if (!filterMenu || !filterBtn) return;
-  filterMenu.hidden = !open;
+function openFilterPanel(open) {
+  if (!filterPanel || !filterBtn) return;
+  filterPanel.classList.toggle("is-open", open);
+  document.body.classList.toggle("filter-panel-open", open);
+  filterPanel.setAttribute("aria-hidden", open ? "false" : "true");
   filterBtn.setAttribute("aria-expanded", open ? "true" : "false");
   if (open) {
-    const active = filterItems.find((item) => item.getAttribute("aria-checked") === "true") || filterItems[0];
+    const active = filterItems.find((item) => item.getAttribute("aria-pressed") === "true") || filterItems[0];
     if (active) active.focus();
+  } else if (document.activeElement && filterPanel.contains(document.activeElement)) {
+    filterBtn.focus();
   }
 }
 
-if (filterBtn && filterMenu) {
-  filterBtn.addEventListener("click", () => openFilterMenu(filterMenu.hidden));
-  filterBtn.addEventListener("keydown", (e) => {
-    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+if (filterBtn && filterPanel) {
+  filterBtn.addEventListener("click", () => openFilterPanel(!filterPanel.classList.contains("is-open")));
+  if (filterClose) filterClose.addEventListener("click", () => openFilterPanel(false));
+
+  filterItems.forEach((item) => {
+    item.addEventListener("click", () => {
+      setDisplayMode(item.dataset.mode);
+      openFilterPanel(false);
+    });
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && filterPanel.classList.contains("is-open")) {
       e.preventDefault();
-      openFilterMenu(true);
-    } else if (e.key === "Escape" && !filterMenu.hidden) {
-      e.preventDefault();
-      openFilterMenu(false);
+      openFilterPanel(false);
     }
   });
 
-  filterItems.forEach((item, index) => {
-    item.addEventListener("click", () => {
-      setDisplayMode(item.dataset.mode);
-      openFilterMenu(false);
-      filterBtn.focus();
-    });
-    item.addEventListener("keydown", (e) => {
-      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-        e.preventDefault();
-        const step = e.key === "ArrowDown" ? 1 : -1;
-        filterItems[(index + step + filterItems.length) % filterItems.length].focus();
-      } else if (e.key === "Escape") {
-        e.preventDefault();
-        openFilterMenu(false);
-        filterBtn.focus();
-      }
-    });
-  });
-
-  /* 点到菜单以外就收起 */
+  /* 点到面板 / 滤镜按钮以外就收起（按钮自己负责开关，避免 pointerdown 先关再开） */
   document.addEventListener("pointerdown", (e) => {
-    if (!e.target.closest || !e.target.closest(".map-filter")) openFilterMenu(false);
+    if (!filterPanel.classList.contains("is-open")) return;
+    if (e.target.closest && (e.target.closest("#filter-panel") || e.target.closest("#filter-btn"))) return;
+    openFilterPanel(false);
   });
 }
 

@@ -154,21 +154,15 @@
                      滑块夹在两个按钮之间，拖动方向与紧邻的按钮一致：
                      向左 = 缩小（同左侧「−」），向右 = 放大（同右侧「+」）。 -->
                 <div class="map-zoom" role="group" aria-label="星图控制">
-                    <!-- 滤镜：控制条最左边的下拉菜单；“无”是每次进入的默认状态 -->
+                    <!-- 滤镜：控制条最左边；打开右侧（窄屏顶部）的滤镜面板，“无”是每次进入的默认状态 -->
                     <div class="map-filter" id="map-filter">
                         <button type="button" id="filter-btn" class="map-zoom__btn map-filter__btn"
-                                aria-haspopup="true" aria-expanded="false" aria-controls="filter-menu"
+                                aria-haspopup="dialog" aria-expanded="false" aria-controls="filter-panel"
                                 aria-label="滤镜" title="滤镜">
                             <svg viewBox="0 0 24 24" aria-hidden="true">
                                 <path d="M4 5h16l-6 7.5V18l-4 2v-7.5L4 5z"/>
                             </svg>
                         </button>
-                        <div class="map-filter__menu" id="filter-menu" role="menu" aria-label="滤镜" hidden>
-                            <button type="button" class="map-filter__item is-active" role="menuitemradio"
-                                    aria-checked="true" data-mode="none">无</button>
-                            <button type="button" class="map-filter__item" role="menuitemradio"
-                                    aria-checked="false" data-mode="faction">势力范围</button>
-                        </div>
                     </div>
                     <button type="button" id="overview-btn" class="map-zoom__btn map-zoom__btn--overview"
                             aria-label="全面浏览" title="全面浏览">
@@ -233,6 +227,31 @@
         </div>
 
     </main>
+
+    <!-- 滤镜面板：桌面贴右侧、约占 2/3 屏高；窄屏从顶部滑下（信息栏在底部） -->
+    <div class="filter-panel" id="filter-panel" role="dialog" aria-modal="false"
+         aria-labelledby="filter-panel-title" aria-hidden="true">
+        <div class="filter-panel__head">
+            <span class="filter-panel__eyebrow">FILTER</span>
+            <button type="button" class="filter-panel__close" id="filter-panel-close"
+                    aria-label="关闭滤镜" title="关闭滤镜">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M6 6l12 12M18 6L6 18"/>
+                </svg>
+            </button>
+        </div>
+        <h2 class="filter-panel__title" id="filter-panel-title">滤镜</h2>
+        <div class="filter-panel__list" role="group" aria-label="滤镜选项">
+            <button type="button" class="filter-panel__item is-active" data-mode="none" aria-pressed="true">
+                <span class="filter-panel__name">无</span>
+                <span class="filter-panel__desc">默认星图，不显示势力</span>
+            </button>
+            <button type="button" class="filter-panel__item" data-mode="faction" aria-pressed="false">
+                <span class="filter-panel__name">势力范围</span>
+                <span class="filter-panel__desc">按所属势力着色，并显示领地与冲突</span>
+            </button>
+        </div>
+    </div>
 
     <!-- 星图页刻意不放页脚：整屏地图要沉浸感。授权声明见其它页面与「关于」页。 -->
 

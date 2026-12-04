@@ -843,7 +843,29 @@ html.starmap-ui .starmap-panel-wrap{
        不再落到系统 Cascadia；只有字体没加载时才退回系统等宽 + Sarasa。 */
     --os-mono: "Sarasa Mono", ui-monospace, "Cascadia Mono", Consolas, "Sarasa", "Sarasa Gothic SC", monospace;
     background: var(--sm-deep);
+    transition: background-color 0.5s ease;
 }
+
+/* 势力范围滤镜：整页换成参考图 2 的深蓝黑星野 + 冷白读数。
+   只覆盖本页变量（不动 tokens.css）；背景画布由 JS 做淡出 → 换色 → 淡入。 */
+body.starmap-os-page.filter-faction{
+    --accent: #B9CCFF;
+    --accent-rgb: 185, 204, 255;
+    --accent-bright: #E0E9FF;
+    --accent-deep: #7D95D6;
+    --line-accent: rgba(185, 204, 255, 0.42);
+    --nav-rgb: 3, 14, 40;
+    --panel-rgb: 6, 20, 52;
+    --sm-deep: #000B29;
+    --sm-veil: rgba(2, 12, 36, 0.92);
+    --sm-veil-solid: rgba(2, 10, 30, 0.96);
+    --ctl-bg: rgba(190, 210, 255, 0.05);
+    --ctl-border: rgba(190, 210, 255, 0.18);
+    background: var(--sm-deep);
+}
+
+/* 背景画布换色时先淡出再淡入（JS 控制 opacity），避免硬切 */
+.starmap-os-page .hex-bg{ transition: opacity 0.24s ease; }
 
 /* 没有导航栏：页面从最顶上开始 */
 .starmap-os-page .starmap-layout{ padding-top: 0; }
@@ -860,7 +882,11 @@ html.starmap-ui .starmap-panel-wrap{
         rgba(255, 206, 150, 0.07),
         rgba(255, 206, 150, 0.02) 20%,
         transparent 38%);
+    transition: opacity 0.45s ease;
 }
+
+/* 势力范围滤镜下，暖色核心只留一点，让位给深蓝星野 */
+body.starmap-os-page.filter-faction .starmap-layout::after{ opacity: 0.28; }
 
 /* 主站的压暗层 `.overlay` 会把星野压成近黑（上 0.32 / 下 0.86 的紫墨），
    星图页的靛蓝配色会被它吃掉，深色区还会发黑、和右侧面板对不上。
@@ -931,6 +957,7 @@ html.starmap-ui .starmap-panel-wrap{
     line-height: 1;
     letter-spacing: 4px;
     color: var(--accent);
+    transition: color 0.45s ease;
 }
 .starmap-os-page .map-readout__mode{
     display: inline-flex;
@@ -973,6 +1000,7 @@ html.starmap-ui .starmap-panel-wrap{
     backdrop-filter: none;
     background: var(--sm-veil);
     border-left: 1px solid var(--line-1);
+    transition: background-color 0.45s ease, border-color 0.45s ease;
 }
 .starmap-os-page #system-info::before,
 .starmap-os-page #system-list::before{
@@ -1099,7 +1127,7 @@ html.starmap-ui .starmap-panel-wrap{
     letter-spacing: 1px;
 }
 
-/* 滤镜：控制条最左边的文字菜单按钮（“无”是默认态） */
+/* 滤镜：控制条最左边的漏斗按钮（默认“无”） */
 .starmap-os-page .map-filter{
     position: relative;
     display: flex;
@@ -1110,40 +1138,147 @@ html.starmap-ui .starmap-panel-wrap{
     border-color: rgba(var(--accent-rgb), 0.7);
     background: rgba(var(--accent-rgb), 0.08);
 }
-.starmap-os-page .map-filter__menu{
-    position: absolute;
-    left: 0;
-    bottom: calc(100% + 8px);
-    min-width: 136px;
-    padding: 6px;
+
+/* 滤镜面板：桌面贴右侧、约 2/3 屏高；窄屏在顶部滑下（信息栏在底部）。
+   外观照信息栏一套：发丝线 + 等宽眉头 + 半透明深底。 */
+.starmap-os-page .filter-panel{
+    position: fixed;
+    top: 50%;
+    right: 0;
+    z-index: 9000;
+    width: 400px;
+    max-width: 100%;
+    height: 66vh;
     display: flex;
     flex-direction: column;
+    gap: 10px;
+    padding: 34px 32px;
     background: var(--sm-veil-solid);
-    border: 1px solid rgba(214, 226, 255, 0.18);
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+    -webkit-backdrop-filter: blur(18px);
+            backdrop-filter: blur(18px);
+    border-left: 1px solid var(--line-1);
+    box-shadow: -20px 0 50px rgba(0, 0, 0, 0.35);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translate(100%, -50%);
+    transition: transform 0.5s cubic-bezier(0.22, 0.61, 0.36, 1),
+                opacity 0.35s ease,
+                background-color 0.45s ease,
+                border-color 0.45s ease,
+                visibility 0s 0.5s;
 }
-.starmap-os-page .map-filter__menu[hidden]{ display: none; }
-.starmap-os-page .map-filter__item{
-    display: block;
-    width: 100%;
-    padding: 8px 10px;
-    border: 0;
-    background: none;
-    text-align: left;
+.starmap-os-page .filter-panel.is-open{
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translate(0, -50%);
+    transition: transform 0.5s cubic-bezier(0.22, 0.61, 0.36, 1),
+                opacity 0.35s ease,
+                background-color 0.45s ease,
+                border-color 0.45s ease,
+                visibility 0s;
+}
+.starmap-os-page .filter-panel__head{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+.starmap-os-page .filter-panel__eyebrow{
     font-family: var(--os-mono);
-    font-size: 12px;
-    letter-spacing: 1.5px;
-    color: var(--fg-3);
-    --cursor-kind: pointer; cursor: var(--cur-pointer);
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: rgba(var(--accent-rgb), 0.55);
+    transition: color 0.45s ease;
 }
-.starmap-os-page .map-filter__item:hover,
-.starmap-os-page .map-filter__item:focus-visible{
-    color: var(--accent-bright);
-    background: rgba(var(--accent-rgb), 0.08);
+.starmap-os-page .filter-panel__close{
+    width: 34px;
+    height: 34px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 1px solid var(--ctl-border);
+    border-radius: 0;
+    background: var(--ctl-bg);
+    color: var(--ctl-fg);
+    --cursor-kind: pointer; cursor: var(--cur-pointer);
+    transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+}
+.starmap-os-page .filter-panel__close:hover,
+.starmap-os-page .filter-panel__close:focus-visible{
+    color: var(--accent);
+    border-color: rgba(var(--accent-rgb), 0.55);
     outline: none;
 }
-.starmap-os-page .map-filter__item.is-active{
+.starmap-os-page .filter-panel__close svg{
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.starmap-os-page .filter-panel__title{
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: 24px;
+    font-weight: normal;
+    letter-spacing: 5px;
     color: var(--accent);
+    transition: color 0.45s ease;
+}
+.starmap-os-page .filter-panel__list{
+    display: flex;
+    flex-direction: column;
+    margin-top: 6px;
+}
+.starmap-os-page .filter-panel__item{
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    width: 100%;
+    padding: 14px 0;
+    border: 0;
+    border-top: 1px solid var(--line-1);
+    background: none;
+    text-align: left;
+    --cursor-kind: pointer; cursor: var(--cur-pointer);
+    transition: background 0.2s ease;
+}
+.starmap-os-page .filter-panel__item:last-child{ border-bottom: 1px solid var(--line-1); }
+.starmap-os-page .filter-panel__item:hover,
+.starmap-os-page .filter-panel__item:focus-visible{
+    background: rgba(var(--accent-rgb), 0.05);
+    outline: none;
+}
+.starmap-os-page .filter-panel__name{
+    font-family: var(--font-sans);
+    font-size: 17px;
+    letter-spacing: 3px;
+    color: var(--fg-2);
+    transition: color 0.45s ease;
+}
+.starmap-os-page .filter-panel__desc{
+    font-family: var(--os-mono);
+    font-size: 11px;
+    letter-spacing: 1px;
+    color: var(--fg-4);
+    transition: color 0.45s ease;
+}
+.starmap-os-page .filter-panel__item.is-active .filter-panel__name{ color: var(--accent); }
+.starmap-os-page .filter-panel__item.is-active .filter-panel__name::after{
+    content: "●";
+    margin-left: 10px;
+    font-size: 8px;
+    vertical-align: 2px;
+}
+
+/* 滤镜面板打开时压暗信息栏：半透明面板后面不会有正文重影 */
+body.starmap-os-page.filter-panel-open .starmap-panel-wrap{
+    opacity: 0.12;
+    transition: opacity 0.3s ease;
 }
 
 /* ==========================================================================
@@ -1269,6 +1404,25 @@ html.starmap-ui .starmap-panel-wrap{
   /* 手机上没有「面板外缘」，边缘指向箭头没有意义 */
   .starmap-os-page .starmap-edge-arrow {
     display: none;
+  }
+
+  /* 滤镜面板：信息栏在底部，所以面板改从顶部滑下 */
+  .starmap-os-page .filter-panel {
+    top: 0;
+    left: 0;
+    right: 0;
+    width: auto;
+    max-width: none;
+    height: 66vh;
+    padding: 16px;
+    transform: translateY(-100%);
+    border-left: 0;
+    border-bottom: 1px solid var(--line-1);
+    border-radius: 0 0 16px 16px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+  }
+  .starmap-os-page .filter-panel.is-open {
+    transform: translateY(0);
   }
 
   /* 按钮加大到手指点得着的尺寸；滑块吃掉剩余宽度，窄屏也放得下 */
