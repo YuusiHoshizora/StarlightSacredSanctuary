@@ -1139,12 +1139,13 @@ body.starmap-os-page.filter-faction .starmap-layout::after{ opacity: 0.28; }
     background: rgba(var(--accent-rgb), 0.08);
 }
 
-/* 滤镜面板：桌面贴右侧、约 2/3 屏高；窄屏在顶部滑下（信息栏在底部）。
-   外观照信息栏一套：发丝线 + 等宽眉头 + 半透明深底。 */
+/* 滤镜面板：桌面贴左侧、约 2/3 屏高；窄屏在顶部滑下（信息栏在底部）。
+   外观与动画照信息栏一套：同样的深底 / 发丝线 / 滑入曲线，方向镜像到左边。 */
 .starmap-os-page .filter-panel{
     position: fixed;
     top: 50%;
-    right: 0;
+    left: 0;
+    right: auto;
     z-index: 9000;
     width: 400px;
     max-width: 100%;
@@ -1153,28 +1154,25 @@ body.starmap-os-page.filter-faction .starmap-layout::after{ opacity: 0.28; }
     flex-direction: column;
     gap: 10px;
     padding: 34px 32px;
-    background: var(--sm-veil-solid);
-    -webkit-backdrop-filter: blur(18px);
-            backdrop-filter: blur(18px);
-    border-left: 1px solid var(--line-1);
-    box-shadow: -20px 0 50px rgba(0, 0, 0, 0.35);
+    background: var(--sm-veil);
+    border-right: 1px solid var(--line-1);
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
-    transform: translate(100%, -50%);
-    transition: transform 0.5s cubic-bezier(0.22, 0.61, 0.36, 1),
-                opacity 0.35s ease,
+    transform: translate(-100%, -50%);
+    transition: transform 0.55s cubic-bezier(0.22, 0.61, 0.36, 1),
+                opacity 0.5s ease,
                 background-color 0.45s ease,
                 border-color 0.45s ease,
-                visibility 0s 0.5s;
+                visibility 0s 0.55s;
 }
 .starmap-os-page .filter-panel.is-open{
     opacity: 1;
     visibility: visible;
     pointer-events: auto;
     transform: translate(0, -50%);
-    transition: transform 0.5s cubic-bezier(0.22, 0.61, 0.36, 1),
-                opacity 0.35s ease,
+    transition: transform 0.55s cubic-bezier(0.22, 0.61, 0.36, 1),
+                opacity 0.5s ease,
                 background-color 0.45s ease,
                 border-color 0.45s ease,
                 visibility 0s;
@@ -1234,18 +1232,21 @@ body.starmap-os-page.filter-faction .starmap-layout::after{ opacity: 0.28; }
     flex-direction: column;
     margin-top: 6px;
 }
+/* 单行紧凑列表：左中文名、右英文对应；选中标志是左侧的一条竖线 */
 .starmap-os-page .filter-panel__item{
     display: flex;
-    flex-direction: column;
-    gap: 3px;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
     width: 100%;
-    padding: 14px 0;
+    padding: 9px 0 9px 12px;
     border: 0;
     border-top: 1px solid var(--line-1);
+    border-left: 2px solid transparent;
     background: none;
     text-align: left;
     --cursor-kind: pointer; cursor: var(--cur-pointer);
-    transition: background 0.2s ease;
+    transition: background 0.2s ease, border-color 0.3s ease;
 }
 .starmap-os-page .filter-panel__item:last-child{ border-bottom: 1px solid var(--line-1); }
 .starmap-os-page .filter-panel__item:hover,
@@ -1258,28 +1259,21 @@ body.starmap-os-page.filter-faction .starmap-layout::after{ opacity: 0.28; }
     font-size: 17px;
     letter-spacing: 3px;
     color: var(--fg-2);
-    transition: color 0.45s ease;
+    transition: color 0.3s ease;
 }
-.starmap-os-page .filter-panel__desc{
+.starmap-os-page .filter-panel__en{
     font-family: var(--os-mono);
-    font-size: 11px;
-    letter-spacing: 1px;
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
     color: var(--fg-4);
-    transition: color 0.45s ease;
+    transition: color 0.3s ease;
+}
+.starmap-os-page .filter-panel__item.is-active{
+    border-left-color: var(--accent);
 }
 .starmap-os-page .filter-panel__item.is-active .filter-panel__name{ color: var(--accent); }
-.starmap-os-page .filter-panel__item.is-active .filter-panel__name::after{
-    content: "●";
-    margin-left: 10px;
-    font-size: 8px;
-    vertical-align: 2px;
-}
-
-/* 滤镜面板打开时压暗信息栏：半透明面板后面不会有正文重影 */
-body.starmap-os-page.filter-panel-open .starmap-panel-wrap{
-    opacity: 0.12;
-    transition: opacity 0.3s ease;
-}
+.starmap-os-page .filter-panel__item.is-active .filter-panel__en{ color: rgba(var(--accent-rgb), 0.65); }
 
 /* ==========================================================================
    窄屏：信息栏从右侧栏改成底部抽屉
@@ -1406,7 +1400,7 @@ body.starmap-os-page.filter-panel-open .starmap-panel-wrap{
     display: none;
   }
 
-  /* 滤镜面板：信息栏在底部，所以面板改从顶部滑下 */
+  /* 滤镜面板：信息栏在底部，所以面板改从顶部滑下（样式镜像底部抽屉） */
   .starmap-os-page .filter-panel {
     top: 0;
     left: 0;
@@ -1415,14 +1409,25 @@ body.starmap-os-page.filter-panel-open .starmap-panel-wrap{
     max-width: none;
     height: 66vh;
     padding: 16px;
+    background: var(--sm-veil-solid);
     transform: translateY(-100%);
-    border-left: 0;
+    border-right: 0;
     border-bottom: 1px solid var(--line-1);
     border-radius: 0 0 16px 16px;
     box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
   }
   .starmap-os-page .filter-panel.is-open {
     transform: translateY(0);
+  }
+  /* 顶部面板和底部信息栏有少量重叠：打开时把信息栏压暗 */
+  body.starmap-os-page.filter-panel-open .starmap-panel-wrap {
+    opacity: 0.12;
+    transition: opacity 0.3s ease;
+  }
+  /* 顶部面板也盖住了左上读数，避免文字透出来 */
+  body.starmap-os-page.filter-panel-open .map-readout {
+    opacity: 0.12;
+    transition: opacity 0.3s ease;
   }
 
   /* 按钮加大到手指点得着的尺寸；滑块吃掉剩余宽度，窄屏也放得下 */
