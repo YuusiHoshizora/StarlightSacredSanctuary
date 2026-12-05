@@ -470,9 +470,9 @@ const STARMAP_DATA = [
     "starType": "A",
     "developmentLevel": "完全",
     "faction": "U.N.E.",
-    "description": "北落师门是地球联合国重要的学术星系之一。作为人类第一个划定的“学术星系”，北落师门成为地球联合国中除地球外学术氛围最多的星系。",
-    "x": 475,
-    "y": 151
+    "description": "北落师门是地球联合国重要的学术星系之一。作为人类第一个专门划定的“学术星系”，北落师门远离人类工业中心，距离主航线也有一定距离，但是星系周围有许多独特的环境。",
+    "x": 386,
+    "y": 111
   },
   {
     "id": "ginvingland",
@@ -499,5 +499,57 @@ const STARMAP_DATA = [
     "description": "汉莎联盟的首都所在星系。",
     "x": 126,
     "y": 176
+  },
+  {
+    "id": "rigilkent",
+    "name": "南门二",
+    "nameEn": "Rigil Kent",
+    "starCount": 3,
+    "planets": 3,
+    "starType": "G、K、M",
+    "developmentLevel": "完全",
+    "faction": "U.N.E.",
+    "description": "南门二人类第一个到达的非太阳系星系。尽管由于三星系统，在该星系中的初始建设非常困难，但借助不断发展的科技，人类最终还是在该星系中建立了第一个太阳系外殖民地“新疆界”（New Horizon）。",
+    "x": 480,
+    "y": 306
+  },
+  {
+    "id": "sirius",
+    "name": "天狼星",
+    "nameEn": "Sirius",
+    "starCount": 2,
+    "planets": 5,
+    "starType": "A、D",
+    "developmentLevel": "完全",
+    "faction": "U.N.E.",
+    "description": "天狼星是地球联合国的工业星系之一，也是人类最早建立的太阳系外工业基地，目前其主要为包括太阳系在内的地球联合国首都圈提供生产与生活所需的物资。",
+    "x": 485,
+    "y": 301
+  },
+  {
+    "id": "elpis",
+    "name": "希望",
+    "nameEn": "Elpis",
+    "starCount": 2,
+    "planets": 0,
+    "starType": "脉冲星",
+    "developmentLevel": "完全",
+    "faction": "OAF",
+    "description": "阿尔赫尼托追随者教团的工业星系。尽管脉冲星让大部分高精密设施无法正常运作，但其所释放的脉冲能够作为能源补充，降低额外能量需求。",
+    "x": -101,
+    "y": 147
+  },
+  {
+    "id": "chimanka",
+    "name": "希芒卡",
+    "nameEn": "Chimanka",
+    "starCount": 2,
+    "planets": 4,
+    "starType": "M、M",
+    "developmentLevel": "低",
+    "faction": "OAF",
+    "description": "西芒卡位于星光圣域与阿尔赫尼托追随者教团边境，是阿尔赫尼托追随者教团的前线哨点之一。",
+    "x": -7,
+    "y": 74
   }
 ];
