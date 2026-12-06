@@ -179,6 +179,9 @@ function systemPixel(sys, w, h) {
 // 只有 3 个及以上星系的连通范围才画边境 —— 只有一两个星系的势力视为没有边境。
 // 凸包顶点上的星点天然落在边境线上；离边境线不到 1 小格的内部星系，边境会在它那里
 // 折一下、正好从它中心穿过（见 snapFactionBorder），免得星点贴着边框却不算在边上。
+// 实控边境之外还有一圈「影响力范围」：从凸包向外扩张 5 小格，更透明、边线更细更淡的实线
+// （1–2 个星系、没有边境的势力同样有影响力：单个星系是圆、两个星系是胶囊）；
+// 两个势力的影响力重叠时在两侧领地最近点的中垂线处对半分（见 buildInfluenceZones）。
 const FACTION_COLORS = {
   SSS: "#3A3072",
   "U.N.E.": "#0057A0",
@@ -191,6 +194,10 @@ const FACTION_LINK_MAX = 100;               // 曼哈顿距离阈值（小格）
 const FACTION_MIN_SYSTEMS = 3;              // 少于 3 个星系的连通范围视为没有边境
 const FACTION_EDGE_SNAP = 1;                // 内部星系距边境线 < 1 小格时，边境改从它中心穿过
 const FACTION_MIN_RADIUS = 4;               // 退化范围的半径（完全共线的壳 / 连线检测里的单星系占位圆）
+const FACTION_INFLUENCE_RADIUS = 5;         // 影响力范围：边境向外扩张 5 小格（不是实控）
+const FACTION_INFLUENCE_FILL = 0.16;        // 影响力铺底透明度（实控领地是 0.5，所以更透）
+const FACTION_INFLUENCE_EDGE = 0.3;         // 影响力边线透明度（实控边线是不透明的，所以更淡）
+const FACTION_INFLUENCE_WIDTH = 1;          // 影响力边线宽度（实控边线 1.5，所以更细）
 
 let displayMode = "none";                   // "none" | "faction" | 以后新增的滤镜 id
 let factionTerritories = null;              // 世界坐标下算好的领地 / 冲突，首次绘制时构建
@@ -538,6 +545,232 @@ function snapFactionBorder(polygon, points) {
   return out;
 }
 
+/* 凸多边形向外扩张 r（圆角）：每条边外移 r，每个顶点用一段圆弧接上。
+   影响力范围从「凸包」算，不从带小折角的实控边境算 —— 折角深度不到 1 小格，
+   直接外扩 5 格会把那道折角放大成尖刺，而两者本来只差不到 1 小格。 */
+function inflateConvexPolygon(poly, r) {
+  const n = poly.length;
+  const out = [];
+  const ARC_STEPS = 6;
+  for (let i = 0; i < n; i++) {
+    const a = poly[i], b = poly[(i + 1) % n];
+    const vx = b.x - a.x, vy = b.y - a.y;
+    const len = Math.hypot(vx, vy) || 1;
+    const nx = vy / len, ny = -vx / len;          // 逆时针多边形：右法线朝外
+    out.push({ x: a.x + nx * r, y: a.y + ny * r });
+    out.push({ x: b.x + nx * r, y: b.y + ny * r });
+
+    /* 顶点 b 的圆角：外法线从这条边转到下一条边。凸顶点转过的角在 (0, π)，
+       凹顶点（理论上不该出现在凸包里）就不画圆弧，直接连下一段。 */
+    const d = poly[(i + 2) % n];
+    const wx = d.x - b.x, wy = d.y - b.y;
+    const wlen = Math.hypot(wx, wy) || 1;
+    const mx = wy / wlen, my = -wx / wlen;
+    const a0 = Math.atan2(ny, nx);
+    let sweep = Math.atan2(my, mx) - a0;
+    while (sweep > Math.PI) sweep -= Math.PI * 2;
+    while (sweep < -Math.PI) sweep += Math.PI * 2;
+    if (sweep <= 1e-6) continue;
+    for (let k = 1; k < ARC_STEPS; k++) {
+      const t = a0 + (sweep * k) / ARC_STEPS;
+      out.push({ x: b.x + Math.cos(t) * r, y: b.y + Math.sin(t) * r });
+    }
+  }
+  return out;
+}
+
+/* 两个凸多边形是否相交（分离轴：任一条边法线能把两者投影分开就不相交）。
+   留 1e-6 的余量：被中分线切开的两个影响力范围会共用同一条边界，
+   数值误差不该把它们再判成「重叠」。 */
+function convexPolygonsOverlap(A, B) {
+  for (const poly of [A, B]) {
+    for (let i = 0; i < poly.length; i++) {
+      const a = poly[i], b = poly[(i + 1) % poly.length];
+      const nx = a.y - b.y, ny = b.x - a.x;
+      let minA = Infinity, maxA = -Infinity, minB = Infinity, maxB = -Infinity;
+      for (const p of A) {
+        const v = p.x * nx + p.y * ny;
+        if (v < minA) minA = v;
+        if (v > maxA) maxA = v;
+      }
+      for (const p of B) {
+        const v = p.x * nx + p.y * ny;
+        if (v < minB) minB = v;
+        if (v > maxB) maxB = v;
+      }
+      if (maxA <= minB + 1e-6 || maxB <= minA + 1e-6) return false;
+    }
+  }
+  return true;
+}
+
+/* 凸多边形上离 q 最近的点（最近边上的垂足；落在边外时按端点算） */
+function nearestPointOnPolygon(q, poly) {
+  let best = null;
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i], b = poly[(i + 1) % poly.length];
+    const vx = b.x - a.x, vy = b.y - a.y;
+    const len2 = vx * vx + vy * vy || 1;
+    let t = ((q.x - a.x) * vx + (q.y - a.y) * vy) / len2;
+    t = Math.max(0, Math.min(1, t));
+    const p = { x: a.x + t * vx, y: a.y + t * vy };
+    const d = Math.hypot(q.x - p.x, q.y - p.y);
+    if (!best || d < best.distance) best = { point: p, distance: d };
+  }
+  return best;
+}
+
+/* 两块领地之间最近的一对点：影响力范围重叠时，用它连线的中垂线把重叠对半分 */
+function closestPointsBetween(A, B) {
+  let best = null;
+  for (const p of A) {
+    const hit = nearestPointOnPolygon(p, B);
+    if (!best || hit.distance < best.distance) best = { distance: hit.distance, a: p, b: hit.point };
+  }
+  for (const p of B) {
+    const hit = nearestPointOnPolygon(p, A);
+    if (!best || hit.distance < best.distance) best = { distance: hit.distance, a: hit.point, b: p };
+  }
+  return best;
+}
+
+/* 用半平面 nx·x + ny·y <= c 裁凸多边形（Sutherland–Hodgman 的单边版本） */
+function clipConvexHalfPlane(poly, nx, ny, c) {
+  const out = [];
+  const side = (p) => nx * p.x + ny * p.y - c;
+  for (let i = 0; i < poly.length; i++) {
+    const cur = poly[i], prev = poly[(i + poly.length - 1) % poly.length];
+    const sc = side(cur), sp = side(prev);
+    if (sc <= 1e-9) {
+      if (sp > 1e-9) {
+        const t = sp / (sp - sc);
+        out.push({ x: prev.x + (cur.x - prev.x) * t, y: prev.y + (cur.y - prev.y) * t });
+      }
+      out.push(cur);
+    } else if (sp <= 1e-9) {
+      const t = sp / (sp - sc);
+      out.push({ x: prev.x + (cur.x - prev.x) * t, y: prev.y + (cur.y - prev.y) * t });
+    }
+  }
+  return out;
+}
+
+/* 线段与凸多边形求交，返回落在多边形内的那一段（用来截出两势力之间的中分线） */
+function clipSegmentToConvex(a, b, poly) {
+  const dx = b.x - a.x, dy = b.y - a.y;
+  let t0 = 0, t1 = 1;
+  for (let i = 0; i < poly.length; i++) {
+    const c = poly[i], d = poly[(i + 1) % poly.length];
+    const ex = d.x - c.x, ey = d.y - c.y;
+    const A = ex * dy - ey * dx;                        // cross(边, 线段方向)
+    const B = ex * (a.y - c.y) - ey * (a.x - c.x);      // cross(边, 起点 - 边起点)
+    if (Math.abs(A) < 1e-12) {                          // 与这条边平行
+      if (B < -1e-9) return null;                       // 整段都在外侧
+      continue;
+    }
+    const t = -B / A;
+    if (A > 0) t0 = Math.max(t0, t); else t1 = Math.min(t1, t);
+  }
+  if (t1 - t0 < 1e-9) return null;
+  return [
+    { x: a.x + dx * t0, y: a.y + dy * t0 },
+    { x: a.x + dx * t1, y: a.y + dy * t1 }
+  ];
+}
+
+/* 找出多边形里正好落在直线 nx·x + ny·y = c 上的那条边（裁剪后新增的中分线边） */
+function coplanarEdge(poly, nx, ny, c) {
+  for (let i = 0; i < poly.length; i++) {
+    const p = poly[i], q = poly[(i + 1) % poly.length];
+    if (Math.abs(nx * p.x + ny * p.y - c) < 1e-6 &&
+        Math.abs(nx * q.x + ny * q.y - c) < 1e-6) {
+      return [p, q];
+    }
+  }
+  return null;
+}
+
+function segmentIntersectionT(a, b, c, d) {
+  const rx = b.x - a.x, ry = b.y - a.y;
+  const sx = d.x - c.x, sy = d.y - c.y;
+  const den = rx * sy - ry * sx;
+  if (Math.abs(den) < 1e-12) return null;
+  const qx = c.x - a.x, qy = c.y - a.y;
+  const t = (qx * sy - qy * sx) / den;
+  const u = (qx * ry - qy * rx) / den;
+  if (t < -1e-9 || t > 1 + 1e-9 || u < -1e-9 || u > 1 + 1e-9) return null;
+  return Math.max(0, Math.min(1, t));
+}
+
+/* 一条线段扣掉若干凸多边形之后剩下的段 —— 虚线边框要跳过被别家分走的部分。
+   压在挖块边界上的那一段也算「被分走」：中分线由 influenceSplits 单独画一次。 */
+function segmentsOutsideCuts(a, b, cuts) {
+  if (!cuts.length) return [[a, b]];
+  const dx = b.x - a.x, dy = b.y - a.y;
+  const ts = [0, 1];
+  for (const cut of cuts) {
+    for (let i = 0; i < cut.length; i++) {
+      const t = segmentIntersectionT(a, b, cut[i], cut[(i + 1) % cut.length]);
+      if (t != null) ts.push(t);
+    }
+  }
+  ts.sort((m, n) => m - n);
+  const out = [];
+  for (let k = 0; k + 1 < ts.length; k++) {
+    if (ts[k + 1] - ts[k] < 1e-9) continue;
+    const tm = (ts[k] + ts[k + 1]) / 2;
+    const mid = { x: a.x + dx * tm, y: a.y + dy * tm };
+    if (cuts.some((cut) => pointInPolygon(mid, cut) || nearestPolygonEdge(mid, cut).distance < 1e-6)) continue;
+    out.push([
+      { x: a.x + dx * ts[k], y: a.y + dy * ts[k] },
+      { x: a.x + dx * ts[k + 1], y: a.y + dy * ts[k + 1] }
+    ]);
+  }
+  return out;
+}
+
+/* 影响力范围的基础形状：3 个点以上用凸包外扩，1 个点是圆、2 个点是胶囊 ——
+   统一成「连通的星系一起向外扩 r」。没有边境的 1–2 星系势力也照这个算。 */
+function influenceShape(anchor, r) {
+  if (anchor.length >= 3) return inflateConvexPolygon(anchor, r);
+  if (anchor.length === 2) return capsulePolygon(anchor[0], anchor[1], r);
+  return circlePolygon(anchor[0].x, anchor[0].y, r);
+}
+
+/* 影响力范围：每块领地向外扩张 5 小格（半透明、没有争议斜线，因为那不是实控）。
+   两个势力的影响力重叠时，按「离自家领地更近」把重叠对半分：在两侧领地最近点
+   连线的中垂线处切开。每家只从自己那块里挖掉「别家那一侧的另家影响力」，所以
+   离另一家更远的外圈扩张仍然完整保留（中分线不会把整条外圈切掉）。 */
+function buildInfluenceZones(territories) {
+  for (const t of territories) {
+    t.influence = influenceShape(t.anchor, FACTION_INFLUENCE_RADIUS);
+    t.influenceCuts = [];
+  }
+  const splits = [];   // 两块影响力之间的中分线（共享边，只画一次）
+  for (let i = 0; i < territories.length; i++) {
+    for (let j = i + 1; j < territories.length; j++) {
+      const a = territories[i], b = territories[j];
+      if (!convexPolygonsOverlap(a.influence, b.influence)) continue;
+      const near = closestPointsBetween(a.anchor, b.anchor);
+      if (!near || near.distance < 1e-6) continue;   // 实控领地本身就重叠（争议区）：中分线无意义，不切
+      const ux = (near.b.x - near.a.x) / near.distance;
+      const uy = (near.b.y - near.a.y) / near.distance;
+      const mx = (near.a.x + near.b.x) / 2, my = (near.a.y + near.b.y) / 2;
+      const c = ux * mx + uy * my;
+      /* a 挖掉「b 那一侧的 b 影响力」，b 挖掉「a 那一侧的 a 影响力」。
+         挖块要再和自家影响力求交：只有整块落在自家范围内，evenodd 挖洞才不会挖到外面。 */
+      const cutForA = clipPolygon(clipConvexHalfPlane(b.influence, -ux, -uy, -c), a.influence);
+      const cutForB = clipPolygon(clipConvexHalfPlane(a.influence, ux, uy, c), b.influence);
+      if (cutForA.length >= 3) a.influenceCuts.push(cutForA);
+      if (cutForB.length >= 3) b.influenceCuts.push(cutForB);
+      const edge = cutForA.length >= 3 ? coplanarEdge(cutForA, ux, uy, c) : null;
+      const shared = edge ? clipSegmentToConvex(edge[0], edge[1], a.influence) : null;
+      if (shared) splits.push({ a: shared[0], b: shared[1], colors: [a.color, b.color] });
+    }
+  }
+  return splits;
+}
+
 function buildFactionTerritories() {
   const byName = new Map();
   for (const sys of STARMAP_DATA) {
@@ -557,18 +790,22 @@ function buildFactionTerritories() {
   const territories = [];
   for (const f of factions) {
     for (const group of factionComponents(f, factions)) {
-      /* 只有一两个星系的范围没有边境可画：当作没有边境，不生成任何边框 */
-      if (group.length < FACTION_MIN_SYSTEMS) continue;
-      const polygon = groupPolygon(group);
-      if (polygon && polygon.length >= 3) {
-        territories.push({
-          faction: f.name,
-          color: f.color,
-          polygon: ensureCCW(snapFactionBorder(polygon, group))
-        });
-      }
+      /* 锚点 = 这一组星系的凸包（1 个点是点、2 个点是线段）：影响力从它外扩，
+         跟有没有边境无关。边境只给 3 个星系以上的组画。 */
+      const anchor = ensureCCW(convexHull(group));
+      const hasBorder = group.length >= FACTION_MIN_SYSTEMS;
+      const polygon = hasBorder ? groupPolygon(group) : null;
+      if (hasBorder && (!polygon || polygon.length < 3)) continue;
+      territories.push({
+        faction: f.name,
+        color: f.color,
+        anchor,
+        polygon: polygon ? ensureCCW(snapFactionBorder(polygon, group)) : null
+      });
     }
   }
+
+  const influenceSplits = buildInfluenceZones(territories);
 
   /* 不同势力的领地重叠 = 冲突：逐个求交，交给斜线层绘制。
      边境可能为了让某颗星落在线上而折进 <1 小格（近似凸），求交误差也在这个量级内。 */
@@ -576,7 +813,7 @@ function buildFactionTerritories() {
   for (let i = 0; i < territories.length; i++) {
     for (let j = i + 1; j < territories.length; j++) {
       const a = territories[i], b = territories[j];
-      if (a.faction === b.faction) continue;
+      if (a.faction === b.faction || !a.polygon || !b.polygon) continue;
       const inter = clipPolygon(a.polygon, b.polygon);
       if (inter.length >= 3 && Math.abs(polygonSignedArea(inter)) > 0.5) {
         conflicts.push({
@@ -587,7 +824,7 @@ function buildFactionTerritories() {
       }
     }
   }
-  return { territories, conflicts };
+  return { territories, conflicts, influenceSplits };
 }
 
 function hexToRgb(hex) {
@@ -624,6 +861,24 @@ function territoryPath(poly) {
   ctx.closePath();
 }
 
+/* 再追加一个子路径（不重新 beginPath）：影响力填充靠 evenodd 把「已分给别家的半块」挖掉 */
+function appendPolygonPath(poly) {
+  for (let i = 0; i < poly.length; i++) {
+    const p = worldToPixel(poly[i].x, poly[i].y);
+    if (i === 0) ctx.moveTo(p.px, p.py);
+    else ctx.lineTo(p.px, p.py);
+  }
+  ctx.closePath();
+}
+
+function strokeWorldSegment(a, b) {
+  const p = worldToPixel(a.x, a.y), q = worldToPixel(b.x, b.y);
+  ctx.beginPath();
+  ctx.moveTo(p.px, p.py);
+  ctx.lineTo(q.px, q.py);
+  ctx.stroke();
+}
+
 /* 冲突斜线：两势力代表色交替的 45°，像工程上的警告条纹 */
 function conflictPattern(colors) {
   const size = 14;
@@ -646,9 +901,41 @@ function conflictPattern(colors) {
 
 function drawFactionTerritories() {
   if (!factionTerritories) factionTerritories = buildFactionTerritories();
-  const { territories, conflicts } = factionTerritories;
+  const { territories, conflicts, influenceSplits } = factionTerritories;
+
+  /* 影响力范围铺在最底下：同势力色低透明度填充 + 比实控更细更淡的实线边界。
+     两块影响力重叠的地方按中分线各留一半：填充用 evenodd 规则把「别家那半」挖掉。 */
+  for (const t of territories) {
+    if (!t.influence || t.influence.length < 3) continue;
+    ctx.beginPath();
+    appendPolygonPath(t.influence);
+    for (const cut of t.influenceCuts) appendPolygonPath(cut);
+    ctx.globalAlpha = FACTION_INFLUENCE_FILL * factionMix;
+    ctx.fillStyle = t.color;
+    ctx.fill("evenodd");
+    ctx.globalAlpha = 1;
+  }
+
+  /* 影响力边线：实线，但比实控边境更细、更淡 */
+  ctx.lineWidth = FACTION_INFLUENCE_WIDTH;
+  ctx.globalAlpha = FACTION_INFLUENCE_EDGE * factionMix;
+  for (const t of territories) {
+    ctx.strokeStyle = mixWithWhite(t.color, 0.4);
+    for (let i = 0; i < t.influence.length; i++) {
+      const a = t.influence[i], b = t.influence[(i + 1) % t.influence.length];
+      for (const [p, q] of segmentsOutsideCuts(a, b, t.influenceCuts)) strokeWorldSegment(p, q);
+    }
+  }
+  /* 两块影响力之间的中分线：两家代表色的混合，实线，只画一次 */
+  for (const s of influenceSplits) {
+    const rgb = mixRgb(hexToRgb(s.colors[0]), hexToRgb(s.colors[1]), 0.5);
+    ctx.strokeStyle = `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})`;
+    strokeWorldSegment(s.a, s.b);
+  }
+  ctx.globalAlpha = 1;
 
   for (const t of territories) {
+    if (!t.polygon) continue;
     territoryPath(t.polygon);
     ctx.globalAlpha = 0.5 * factionMix;
     ctx.fillStyle = t.color;
