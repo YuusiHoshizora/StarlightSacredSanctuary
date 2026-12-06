@@ -176,6 +176,9 @@ function systemPixel(sys, w, h) {
 // 势力数据在 STARMAP_DATA[].faction（CSV 的 faction 列）；颜色是各势力的代表色。
 // 范围按「同一势力的星系连线 → 最外侧连线」来画：把连通星系的外壳（凸包）作为领地，
 // 外框不透明、内部 50% 填充；不同势力外壳重叠的部分画成交替斜线（冲突）。
+// 只有 3 个及以上星系的连通范围才画边境 —— 只有一两个星系的势力视为没有边境。
+// 凸包顶点上的星点天然落在边境线上；离边境线不到 1 小格的内部星系，边境会在它那里
+// 折一下、正好从它中心穿过（见 snapFactionBorder），免得星点贴着边框却不算在边上。
 const FACTION_COLORS = {
   SSS: "#3A3072",
   "U.N.E.": "#0057A0",
@@ -185,7 +188,9 @@ const FACTION_COLORS = {
 };
 const FACTION_FALLBACK_COLOR = "#6B7A99";   // 新势力还没配色时的中性灰
 const FACTION_LINK_MAX = 100;               // 曼哈顿距离阈值（小格）
-const FACTION_MIN_RADIUS = 4;               // 单星系 / 两星系势力的最小范围半径（小格）
+const FACTION_MIN_SYSTEMS = 3;              // 少于 3 个星系的连通范围视为没有边境
+const FACTION_EDGE_SNAP = 1;                // 内部星系距边境线 < 1 小格时，边境改从它中心穿过
+const FACTION_MIN_RADIUS = 4;               // 退化范围的半径（完全共线的壳 / 连线检测里的单星系占位圆）
 
 let displayMode = "none";                   // "none" | "faction" | 以后新增的滤镜 id
 let factionTerritories = null;              // 世界坐标下算好的领地 / 冲突，首次绘制时构建
@@ -471,16 +476,66 @@ function groupPolygon(points) {
   if (points.length >= 3) {
     const hull = convexHull(points);
     if (hull.length >= 3) return ensureCCW(hull);
+    /* 三点以上却完全共线：壳退化成一条线，仍给一条胶囊范围（这不算「只有一两个星系」） */
   }
-  if (points.length >= 2) {
-    let far = 0, farDist = -1;
-    for (let i = 1; i < points.length; i++) {
-      const d = Math.hypot(points[i].x - points[0].x, points[i].y - points[0].y);
-      if (d > farDist) { farDist = d; far = i; }
-    }
-    return capsulePolygon(points[0], points[far], FACTION_MIN_RADIUS);
+  let far = 0, farDist = -1;
+  for (let i = 1; i < points.length; i++) {
+    const d = Math.hypot(points[i].x - points[0].x, points[i].y - points[0].y);
+    if (d > farDist) { farDist = d; far = i; }
   }
+  if (far > 0) return capsulePolygon(points[0], points[far], FACTION_MIN_RADIUS);
   return circlePolygon(points[0].x, points[0].y, FACTION_MIN_RADIUS);
+}
+
+/* 点到多边形最近一条边的距离（端点按端点算；落在顶点上时距离为 0） */
+function nearestPolygonEdge(p, poly) {
+  let best = { index: -1, distance: Infinity };
+  for (let i = 0, n = poly.length; i < n; i++) {
+    const a = poly[i], b = poly[(i + 1) % n];
+    const vx = b.x - a.x, vy = b.y - a.y;
+    const len2 = vx * vx + vy * vy;
+    if (!len2) continue;
+    let t = ((p.x - a.x) * vx + (p.y - a.y) * vy) / len2;
+    t = Math.max(0, Math.min(1, t));
+    const d = Math.hypot(p.x - (a.x + t * vx), p.y - (a.y + t * vy));
+    if (d < best.distance) best = { index: i, distance: d };
+  }
+  return best;
+}
+
+/* 边境吸附：内部星系离边境线不到 1 小格时，说明它其实是一颗「边境星系」，
+   边境要在它那里折一下、正好从它中心穿过（不把它挪走，也不改动别的星）。
+   做法：把最近那条边在投影处拆开，按投影顺序把这些星点串进去；每条边在原顶点之间
+   只多折进不到 1 小格，形状仍然简单（描边、填充、相交都按普通多边形处理）。 */
+function snapFactionBorder(polygon, points) {
+  const n = polygon.length;
+  const inserts = polygon.map(() => []);
+
+  for (const p of points) {
+    const near = nearestPolygonEdge(p, polygon);
+    if (near.index >= 0 && near.distance > 1e-9 && near.distance < FACTION_EDGE_SNAP) {
+      inserts[near.index].push(p);
+    }
+  }
+  if (!inserts.some((list) => list.length)) return polygon;
+
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    out.push(polygon[i]);
+    const list = inserts[i];
+    if (!list.length) continue;
+    /* 同一条边上有多颗时按沿边的顺序插，别把折线自己拧成麻花 */
+    const a = polygon[i], b = polygon[(i + 1) % n];
+    const vx = b.x - a.x, vy = b.y - a.y;
+    const len2 = vx * vx + vy * vy || 1;
+    list
+      .slice()
+      .sort((u, v) =>
+        ((u.x - a.x) * vx + (u.y - a.y) * vy) / len2 -
+        ((v.x - a.x) * vx + (v.y - a.y) * vy) / len2)
+      .forEach((p) => out.push({ x: p.x, y: p.y }));
+  }
+  return out;
 }
 
 function buildFactionTerritories() {
@@ -502,14 +557,21 @@ function buildFactionTerritories() {
   const territories = [];
   for (const f of factions) {
     for (const group of factionComponents(f, factions)) {
+      /* 只有一两个星系的范围没有边境可画：当作没有边境，不生成任何边框 */
+      if (group.length < FACTION_MIN_SYSTEMS) continue;
       const polygon = groupPolygon(group);
       if (polygon && polygon.length >= 3) {
-        territories.push({ faction: f.name, color: f.color, polygon: ensureCCW(polygon) });
+        territories.push({
+          faction: f.name,
+          color: f.color,
+          polygon: ensureCCW(snapFactionBorder(polygon, group))
+        });
       }
     }
   }
 
-  /* 不同势力的领地重叠 = 冲突：逐个求交，交给斜线层绘制 */
+  /* 不同势力的领地重叠 = 冲突：逐个求交，交给斜线层绘制。
+     边境可能为了让某颗星落在线上而折进 <1 小格（近似凸），求交误差也在这个量级内。 */
   const conflicts = [];
   for (let i = 0; i < territories.length; i++) {
     for (let j = i + 1; j < territories.length; j++) {
