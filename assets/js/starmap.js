@@ -199,7 +199,7 @@ let skySwapTimer = 0;
    palette 有值 = 该滤镜使用独立整页色板（目前只有势力范围的 filter-faction）。 */
 const FILTERS = [
   { id: "none", name: "无", en: "NONE", palette: null },
-  { id: "faction", name: "势力范围", en: "TERRITORY", palette: "faction" }
+  { id: "faction", name: "势力", en: "TERRITORY", palette: "faction" }
 ];
 
 /* 势力范围滤镜下的背景：参考图 2 的深蓝黑星野（#0D1D46 → #000B29） */
